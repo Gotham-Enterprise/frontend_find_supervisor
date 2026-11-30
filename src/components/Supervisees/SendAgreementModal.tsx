@@ -425,7 +425,10 @@ export function SendAgreementModal({ open, onOpenChange, hire }: SendAgreementMo
     const id = setTimeout(() => setQuotedMonthlyAmount(monthlyAmount ?? null), 300)
     return () => clearTimeout(id)
   }, [monthlyAmount])
-  const { data: monthlyQuote } = useMonthlyQuote(quotedMonthlyAmount, open && monthlyInApp)
+  const { data: monthlyQuote, isError: monthlyQuoteFailed } = useMonthlyQuote(
+    quotedMonthlyAmount,
+    open && monthlyInApp,
+  )
   const monthlyAmountValid =
     monthlyAmount != null &&
     monthlyAmount >= MIN_MONTHLY_AMOUNT &&
@@ -447,7 +450,11 @@ export function SendAgreementModal({ open, onOpenChange, hire }: SendAgreementMo
     )
     return () => clearTimeout(id)
   }, [hourlyRate, maxHoursPerWeek])
-  const { data: quote } = useHourlyQuote(quoteTerms.rate, quoteTerms.cap, open && hourly)
+  const { data: quote, isError: quoteFailed } = useHourlyQuote(
+    quoteTerms.rate,
+    quoteTerms.cap,
+    open && hourly,
+  )
   // The quote only refetches for valid terms, so without this the breakdown would
   // keep showing the last valid cap (e.g. 20 h) after the user types 50.
   const termsValid = isValidHourlyRate(hourlyRate) && isValidWeeklyCap(maxHoursPerWeek)
@@ -731,6 +738,14 @@ export function SendAgreementModal({ open, onOpenChange, hire }: SendAgreementMo
                         </p>
                       ) : quote && quoteMatchesTerms ? (
                         <HourlyQuoteSummary quote={quote} perspective="supervisor" />
+                      ) : quoteFailed ? (
+                        <p
+                          role="status"
+                          className="flex min-h-[11.5rem] items-center justify-center rounded-lg border border-dashed border-destructive/40 px-4 text-center text-xs text-destructive"
+                        >
+                          We couldn&apos;t load the breakdown. In-app payments may be switched off
+                          on the server; try again in a moment or contact support.
+                        </p>
                       ) : (
                         <HourlyQuoteSummarySkeleton perspective="supervisor" />
                       )}
@@ -830,6 +845,14 @@ export function SendAgreementModal({ open, onOpenChange, hire }: SendAgreementMo
                         </p>
                       ) : monthlyQuote && monthlyQuoteMatches ? (
                         <MonthlyQuoteSummary quote={monthlyQuote} perspective="supervisor" />
+                      ) : monthlyQuoteFailed ? (
+                        <p
+                          role="status"
+                          className="flex min-h-[9.5rem] items-center justify-center rounded-lg border border-dashed border-destructive/40 px-4 text-center text-xs text-destructive"
+                        >
+                          We couldn&apos;t load the breakdown. In-app monthly billing may be
+                          switched off on the server; try again in a moment or contact support.
+                        </p>
                       ) : (
                         <MonthlyQuoteSummarySkeleton />
                       )}
