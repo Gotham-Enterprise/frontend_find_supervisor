@@ -116,7 +116,10 @@ export function UploadFile({
   }
 
   return (
-    <div className={cn('space-y-3', className)}>
+    // `relative`: the sr-only <input type="file"> below is position:absolute;
+    // without a positioned ancestor it sits in the page's initial containing
+    // block and stretches the document scroll height past the app shell.
+    <div className={cn('relative space-y-3', className)}>
       <input
         id={inputId}
         type="file"
