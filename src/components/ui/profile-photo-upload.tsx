@@ -127,7 +127,8 @@ export function ProfilePhotoUpload({
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className={cn('flex flex-col items-center gap-2', className)}>
+    // `relative` contains the sr-only (absolute) file input — see upload-file.tsx.
+    <div className={cn('relative flex flex-col items-center gap-2', className)}>
       {/* Hidden file input */}
       <input
         id={inputId}
