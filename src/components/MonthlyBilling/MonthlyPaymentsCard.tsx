@@ -32,14 +32,45 @@ function statusText(period: MonthlyPeriod, role: Role): { text: string; classNam
 /**
  * Monthly (Medical Director) payments across hires on the Billing page: what a
  * supervisee paid each month, or what a Medical Director was paid. Hidden when
- * there's nothing monthly to show.
+ * there's nothing monthly to show, unless `showEmpty` (a Medical Director's
+ * Earnings tab, where this is the only earnings card).
  */
-export function MonthlyPaymentsCard({ role }: { role: Role }) {
+export function MonthlyPaymentsCard({
+  role,
+  showEmpty = false,
+}: {
+  role: Role
+  showEmpty?: boolean
+}) {
   const [page, setPage] = useState(1)
   const { data, isLoading } = useMyMonthlyPayments(page, IN_APP_MONTHLY_ENABLED)
   if (!IN_APP_MONTHLY_ENABLED) return null
   if (isLoading) return <Skeleton className="h-40 w-full rounded-xl" />
-  if (!data || data.total === 0) return null
+  if (!data || data.total === 0) {
+    if (!showEmpty) return null
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CalendarRange className="size-4" aria-hidden />
+            {role === 'supervisor' ? 'Monthly Earnings' : 'Monthly Payments'}
+          </CardTitle>
+          <CardDescription>
+            {role === 'supervisor'
+              ? 'What you earn from clients billed through the app, month by month.'
+              : 'What you pay your Medical Directors through the app, month by month.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+            {role === 'supervisor'
+              ? 'No earnings yet. Months show up here once a client signs a monthly agreement: each month is charged at its start and released to your bank account 3 days after it ends.'
+              : 'No payments yet. Months show up here once you sign a monthly agreement.'}
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
   const totalPages = Math.max(1, Math.ceil(data.total / data.limit))
 
   return (

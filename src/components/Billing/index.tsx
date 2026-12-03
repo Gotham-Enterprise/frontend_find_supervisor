@@ -652,7 +652,7 @@ function BillingContent() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
             <div className="flex flex-col gap-6 lg:col-span-3">
               {!monthlyOnly && <EarningsCard />}
-              <MonthlyPaymentsCard role="supervisor" />
+              <MonthlyPaymentsCard role="supervisor" showEmpty={monthlyOnly} />
             </div>
             <div className="flex flex-col gap-6 lg:col-span-2">
               <PayoutsCard />
