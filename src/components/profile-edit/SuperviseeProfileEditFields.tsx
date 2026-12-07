@@ -126,6 +126,11 @@ export function SuperviseeProfileEditFields({
   // fields give way to the program details, and the preferred preceptor
   // profession is limited by the student → preceptor matrix.
   const isPreceptee = isPrecepteeProfileNeed(typeOfSupervisorNeeded)
+  useEffect(() => {
+    if (isPreceptee && budgetRangeType && budgetRangeType !== 'HOURLY') {
+      form.setValue('budgetRangeType', 'HOURLY', { shouldValidate: false })
+    }
+  }, [isPreceptee, budgetRangeType, form])
   const showSupervisionHours = requiresSupervisionHoursNeeded(typeOfSupervisorNeeded)
   const { data: specialtyOptions = [] } = useSpecialtiesByOccupation(selectedOccupationId)
   // Full state names ("Alabama") for the credential's state; value stays the abbreviation
@@ -699,8 +704,13 @@ export function SuperviseeProfileEditFields({
             control={form.control}
             name="budgetRangeType"
             label="Budget Type"
-            options={SUPERVISEE_PROFILE_BUDGET_TYPE_OPTIONS}
-            placeholder="Select Budget Type"
+            // Preceptorships are hourly only (same rule as the preceptee signup).
+            options={
+              isPreceptee
+                ? SUPERVISEE_PROFILE_BUDGET_TYPE_OPTIONS.filter((o) => o.value === 'HOURLY')
+                : SUPERVISEE_PROFILE_BUDGET_TYPE_OPTIONS
+            }
+            placeholder={isPreceptee ? 'Hourly' : 'Select Budget Type'}
             isSubmitting={isSubmitting}
             required
           />

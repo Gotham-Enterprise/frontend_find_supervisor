@@ -220,6 +220,41 @@ describe('editSuperviseeProfileSchema — supervision type requiredness', () => 
   })
 })
 
+describe('editSuperviseeProfileSchema — preceptorships are hourly only', () => {
+  const nextYear = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const precepteeProfile = (budgetRangeType: SuperviseeProfileData['budgetRangeType']) =>
+    getDefaultSuperviseeProfileFormValues(
+      makeProfile({
+        typeOfSupervisorNeeded: ['Preceptor'],
+        schoolName: 'State University',
+        degreeProgram: 'MSN - Family Nurse Practitioner',
+        expectedGraduation: nextYear,
+        clinicalHoursRequired: 240,
+        budgetRangeType,
+      }),
+    )
+
+  it('rejects a Monthly budget type for a preceptee', () => {
+    const result = editSuperviseeProfileSchema.safeParse(precepteeProfile('MONTHLY'))
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      const issue = result.error.issues.find((i) => i.path[0] === 'budgetRangeType')
+      expect(issue?.message).toBe('Only the Hourly budget type is available for preceptorships')
+    }
+  })
+
+  it('accepts Hourly for a preceptee and Monthly for a supervisee', () => {
+    const hourly = editSuperviseeProfileSchema.safeParse(precepteeProfile('HOURLY'))
+    expect(hourly.success || hourly.error.issues.some((i) => i.path[0] === 'budgetRangeType')).toBe(
+      hourly.success ? true : false,
+    )
+    const monthlySupervisee = editSuperviseeProfileSchema.safeParse(
+      getDefaultSuperviseeProfileFormValues(makeProfile({ budgetRangeType: 'MONTHLY' })),
+    )
+    expect(monthlySupervisee.success).toBe(true)
+  })
+})
+
 describe('supervisionHoursNeeded — supervisee profile edit round trip', () => {
   it('loads the stored range and sends it back for a Mental Health Counselor need', () => {
     const defaults = getDefaultSuperviseeProfileFormValues(

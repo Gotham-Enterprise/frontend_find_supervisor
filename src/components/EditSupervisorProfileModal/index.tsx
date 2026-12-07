@@ -81,11 +81,14 @@ export function EditSupervisorProfileModal({
 
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogTitle className="mb-4">
-          {getSupervisorRoleProfileCopy(profile.supervisorType).editTitle}
-        </DialogTitle>
-
+      <DialogContent
+        className="max-w-2xl max-h-[90vh]"
+        header={
+          <DialogTitle>
+            {getSupervisorRoleProfileCopy(profile.supervisorType).editTitle}
+          </DialogTitle>
+        }
+      >
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <SupervisorProfileEditFields

@@ -40,6 +40,7 @@ import {
   MEDICAL_DIRECTOR_TYPE_NAME,
   supervisionTypeDisplayLabel,
 } from '@/lib/utils/supervisee-eligibility'
+import { isPreceptorSupervisorType } from '@/lib/utils/supervisor-type'
 import type { SuperviseeProfileData } from '@/types/supervisee-profile'
 import type { SupervisorProfileData } from '@/types/supervisor-profile'
 
@@ -103,6 +104,8 @@ function buildHireSupervisorDefaultValues(
   const hireable = [...supervisorTypeNames]
   const matchedTypes =
     hireable.length > 0 ? rawTypes.filter((t) => supervisorTypeNames.has(t)) : rawTypes
+  // Preceptorships are hourly only (same rule as the preceptee signup).
+  const hourlyOnly = isPreceptorSupervisorType(supervisorProfile.supervisorType ?? '')
 
   return {
     supervisorId: supervisorProfile.userId,
@@ -121,7 +124,9 @@ function buildHireSupervisorDefaultValues(
           budgetRangeEnd: superviseeProfile?.mdMonthlyBudget ?? 0,
         }
       : {
-          budgetRangeType: superviseeProfile?.budgetRangeType ?? undefined,
+          budgetRangeType: hourlyOnly
+            ? ('HOURLY' as const)
+            : (superviseeProfile?.budgetRangeType ?? undefined),
           budgetRangeStart: superviseeProfile?.budgetRangeStart ?? 0,
           budgetRangeEnd: superviseeProfile?.budgetRangeEnd ?? 0,
         }),
@@ -164,6 +169,9 @@ export function HireSupervisorModal({
   const { data: availabilityOptions = [], isLoading: availabilityLoading } =
     useAvailabilityOptions()
   const isMdHire = hireContext === 'medical-director'
+  // Preceptorships are hourly only: the budget type is locked like it is for MDs.
+  const isPreceptorHire =
+    !isMdHire && isPreceptorSupervisorType(supervisorProfile.supervisorType ?? '')
 
   // The hire targets a role THIS supervisor actually provides, per the page
   // context: 'medical-director' locks to Medical Director; 'supervisor' offers
@@ -258,7 +266,7 @@ export function HireSupervisorModal({
 
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl overflow-y-auto max-h-[90vh]">
+      <DialogContent className="max-w-2xl max-h-[90vh]">
         <DialogTitle className="mb-1">
           {hireContext === 'medical-director' ? 'Hire as Medical Director' : 'Hire as Supervisor'}
         </DialogTitle>
@@ -375,9 +383,11 @@ export function HireSupervisorModal({
                 options={
                   isMdHire
                     ? budgetTypeOptions.filter((o) => o.value === 'MONTHLY')
-                    : budgetTypeOptions
+                    : isPreceptorHire
+                      ? budgetTypeOptions.filter((o) => o.value === 'HOURLY')
+                      : budgetTypeOptions
                 }
-                disabled={isMdHire}
+                disabled={isMdHire || isPreceptorHire}
                 loading={budgetTypesLoading}
                 isSubmitting={isSubmitting}
                 placeholder="Select budget type"

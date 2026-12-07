@@ -218,6 +218,15 @@ export const editSuperviseeProfileSchema = z
           path: ['budgetRangeType'],
           message: 'Budget type is required',
         })
+      } else if (
+        isPrecepteeProfileNeed(data.typeOfSupervisorNeeded) &&
+        data.budgetRangeType !== 'HOURLY'
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['budgetRangeType'],
+          message: 'Only the Hourly budget type is available for preceptorships',
+        })
       }
     }
     if (data.needsMedicalDirector) {

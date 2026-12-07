@@ -30,7 +30,7 @@ import {
   WEEKLY_HOURS_AVAILABLE_OPTIONS,
 } from '@/lib/utils/profile-formatters'
 import {
-  isHourlyOnlySupervisorType,
+  allowedSupervisionFeeTypes,
   isMonthlyOnlySupervisorType,
 } from '@/lib/utils/supervisor-type'
 
@@ -75,24 +75,20 @@ export function SupervisorStepPracticeDetails({
 
   const showWeeklyHours = !isMedicalDirector && requiresWeeklyHoursAvailable(supervisorTypeValue)
 
+  // Medical Directors are monthly-only; every other supervisor is hourly-only.
   const monthlyFeeOnly = isMonthlyOnlySupervisorType(supervisorTypeValue)
-  const hourlyFeeOnly = isHourlyOnlySupervisorType(supervisorTypeValue)
-  const feeTypeOptions = monthlyFeeOnly
-    ? supervisionFeeSelectOptions.filter((o) => o.value === 'MONTHLY')
-    : hourlyFeeOnly
-      ? supervisionFeeSelectOptions.filter((o) => o.value === 'HOURLY')
-      : supervisionFeeSelectOptions
+  const allowedFeeTypes = allowedSupervisionFeeTypes(supervisorTypeValue)
+  const feeTypeOptions = supervisionFeeSelectOptions.filter((o) =>
+    (allowedFeeTypes as string[]).includes(o.value),
+  )
+  const onlyFeeType = allowedFeeTypes[0]
 
   useEffect(() => {
-    if (monthlyFeeOnly && supervisionFeeTypeValue !== 'MONTHLY') {
-      setValue('supervisionFeeType', 'MONTHLY', { shouldValidate: false })
+    if (supervisionFeeTypeValue !== onlyFeeType) {
+      setValue('supervisionFeeType', onlyFeeType, { shouldValidate: false })
       clearErrors('supervisionFeeType')
     }
-    if (hourlyFeeOnly && supervisionFeeTypeValue !== 'HOURLY') {
-      setValue('supervisionFeeType', 'HOURLY', { shouldValidate: false })
-      clearErrors('supervisionFeeType')
-    }
-  }, [monthlyFeeOnly, hourlyFeeOnly, supervisionFeeTypeValue, setValue, clearErrors])
+  }, [onlyFeeType, supervisionFeeTypeValue, setValue, clearErrors])
 
   return (
     <>
@@ -222,9 +218,7 @@ export function SupervisorStepPracticeDetails({
             label="Fee Type"
             rules={supervisorFieldRules('supervisionFeeType')}
             options={feeTypeOptions}
-            placeholder={
-              monthlyFeeOnly ? 'Monthly' : hourlyFeeOnly ? 'Hourly' : 'Hourly or Monthly'
-            }
+            placeholder={monthlyFeeOnly ? 'Monthly' : 'Hourly'}
             isSubmitting={isSubmitting}
             required
           />
