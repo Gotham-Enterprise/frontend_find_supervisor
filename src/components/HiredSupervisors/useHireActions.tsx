@@ -39,6 +39,8 @@ interface UseHireActionsOptions {
   existingReview?: Review
   /** Hired Medical Directors: profile and workroom links target the MD routes. */
   isMedicalDirectors?: boolean
+  /** Hired Preceptors: profile and workroom links target the preceptor routes. */
+  isPreceptors?: boolean
   /** An `?agreement=review` link asked for this hire's agreement dialog; `onClose` dismisses it. */
   agreementDeepLink?: { open: boolean; onClose: () => void }
 }
@@ -49,7 +51,12 @@ interface UseHireActionsOptions {
  * and the hire's workroom so both offer the same actions.
  */
 export function useHireActions(hire: HireListItem, options: UseHireActionsOptions = {}) {
-  const { existingReview, isMedicalDirectors = false, agreementDeepLink } = options
+  const {
+    existingReview,
+    isMedicalDirectors = false,
+    isPreceptors = false,
+    agreementDeepLink,
+  } = options
   const [agreementOpenManually, setAgreementOpenManually] = useState(false)
   const agreementOpen = agreementOpenManually || (agreementDeepLink?.open ?? false)
   const setAgreementOpen = (open: boolean) => {
@@ -79,13 +86,19 @@ export function useHireActions(hire: HireListItem, options: UseHireActionsOption
     workroomHref(
       hire.id,
       tab,
-      isMedicalDirectors ? '/hired-medical-directors' : '/hired-supervisors',
+      isMedicalDirectors
+        ? '/hired-medical-directors'
+        : isPreceptors
+          ? '/hired-preceptors'
+          : '/hired-supervisors',
     )
   // Open the profile on the route matching the list it was reached from, and tell
   // the profile page where to go back to (the two hired lists are separate pages).
   const profileHref = isMedicalDirectors
     ? `/find-medical-directors/${hire.supervisorId}?from=hired-medical-directors`
-    : `/find-supervisors/${hire.supervisorId}?from=hired-supervisors`
+    : isPreceptors
+      ? `/find-preceptors/${hire.supervisorId}?from=hired-preceptors`
+      : `/find-supervisors/${hire.supervisorId}?from=hired-supervisors`
 
   const hasRejectionReason = hire.status === 'REJECTED' && Boolean(hire.rejectionReason?.trim())
   // A monthly hire one side already ended (it runs out with its paid month)

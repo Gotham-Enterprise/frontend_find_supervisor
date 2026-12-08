@@ -46,6 +46,7 @@ import {
 } from '@/lib/utils/profile-formatters'
 import {
   isMedicalDirectorType,
+  isPreceptorType,
   resolveSupervisorTypeCode,
   supervisionTypeDisplayLabel,
   SUPERVISOR_TYPE_CODES,
@@ -128,19 +129,26 @@ export function SupervisorProfileEditFields({
     useWatch({ control: form.control, name: 'offerCollaboratingPhysician' }) ?? false
   const boardCertified = useWatch({ control: form.control, name: 'boardCertified' }) ?? false
 
-  // Medical Director profiles cannot switch type (dedicated signup path);
-  // conversely no other profile may switch INTO Medical Director from edit.
+  // Medical Director and Preceptor profiles cannot switch type (dedicated
+  // signup paths, no dual roles); conversely no other profile may switch INTO
+  // either of them from edit.
   const isMedicalDirectorProfile = isMedicalDirectorType({
     name: profile.supervisorType ?? '',
   })
+  const isPreceptorProfile = isPreceptorType({ name: profile.supervisorType ?? '' })
+  const isTypeLocked = isMedicalDirectorProfile || isPreceptorProfile
 
   const supervisorTypeOptions = useMemo<SelectOption[]>(
     () =>
       supervisorTypesData
-        .filter((t) => isMedicalDirectorProfile || !isMedicalDirectorType(t))
+        .filter(
+          (t) =>
+            (isMedicalDirectorProfile || !isMedicalDirectorType(t)) &&
+            (isPreceptorProfile || !isPreceptorType(t)),
+        )
         // Labels use the shared display override; the stored value stays the type name.
         .map((t) => ({ label: supervisionTypeDisplayLabel(t.name), value: t.name })),
-    [supervisorTypesData, isMedicalDirectorProfile],
+    [supervisorTypesData, isMedicalDirectorProfile, isPreceptorProfile],
   )
 
   const medicalDirectorType = useMemo(
@@ -389,7 +397,7 @@ export function SupervisorProfileEditFields({
             options={supervisorTypeOptions}
             placeholder={supervisorTypesLoading ? 'Loading…' : 'Select supervisor type'}
             loading={supervisorTypesLoading}
-            disabled={isMedicalDirectorProfile}
+            disabled={isTypeLocked}
             isSubmitting={isSubmitting}
             emptySentinel={{ value: '__none__', label: 'None' }}
             onValueChange={() => {
@@ -407,9 +415,10 @@ export function SupervisorProfileEditFields({
               ])
             }}
           />
-          {isMedicalDirectorProfile ? (
+          {isTypeLocked ? (
             <p className="mt-1 text-xs text-muted-foreground">
-              The supervisor type cannot be changed for Medical Directors.
+              The supervisor type cannot be changed for{' '}
+              {isPreceptorProfile ? 'Preceptors' : 'Medical Directors'}.
             </p>
           ) : null}
         </div>
@@ -749,7 +758,6 @@ export function SupervisorProfileEditFields({
             options={feeTypeOptions}
             placeholder="Select Fee Type"
             isSubmitting={isSubmitting}
-            emptySentinel={{ value: '__none__', label: 'None' }}
           />
           <FormInputField
             control={form.control}

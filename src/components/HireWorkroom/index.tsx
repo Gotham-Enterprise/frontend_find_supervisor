@@ -49,7 +49,11 @@ function BackLink({ listPath }: { listPath: HiredListPath }) {
       className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft className="size-4" aria-hidden />
-      {listPath === '/hired-medical-directors' ? 'Hired Medical Directors' : 'Hired Supervisors'}
+      {listPath === '/hired-medical-directors'
+        ? 'Hired Medical Directors'
+        : listPath === '/hired-preceptors'
+          ? 'Hired Preceptors'
+          : 'Hired Supervisors'}
     </Link>
   )
 }
@@ -140,7 +144,14 @@ function Workroom({
     isMedicalDirectors: isMedicalDirector,
     agreementDeepLink: {
       open: agreementLinked && !agreementLinkClosed,
-      onClose: () => setAgreementLinkClosed(true),
+      onClose: () => {
+        setAgreementLinkClosed(true)
+        // Drop the one-shot param so a refresh doesn't reopen the dialog.
+        const next = new URLSearchParams(searchParams.toString())
+        next.delete('agreement')
+        const query = next.toString()
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+      },
     },
   })
   const {

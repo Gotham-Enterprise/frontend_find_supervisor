@@ -186,55 +186,81 @@ function SuperviseesSkeleton() {
 function SuperviseesEmpty({
   group,
   isMdClients,
+  isPreceptor = false,
 }: {
   group: SuperviseeListGroup
   isMdClients: boolean
+  isPreceptor?: boolean
 }) {
-  const messages: Record<SuperviseeListGroup, { title: string; body: string }> = isMdClients
-    ? {
-        all: {
-          title: 'No medical director clients yet',
-          body: 'Once someone hires you as their Medical Director and you accept, they will appear here.',
-        },
-        needs_action: {
-          title: "You're all caught up",
-          body: 'Accepted clients still waiting for an agreement from you will appear here.',
-        },
-        active: {
-          title: 'No active clients',
-          body: 'Clients whose requests you have accepted, including engagements in progress, will appear here.',
-        },
-        completed: {
-          title: 'No completed engagements',
-          body: 'Engagements that have been marked as completed will appear here.',
-        },
-        closed: {
-          title: 'No closed requests',
-          body: 'Requests that were declined or canceled will appear here.',
-        },
-      }
-    : {
-        all: {
-          title: 'No supervisees yet',
-          body: 'Once supervisees request your supervision and you accept, they will appear here.',
-        },
-        needs_action: {
-          title: "You're all caught up",
-          body: 'Accepted supervisees still waiting for an agreement from you will appear here.',
-        },
-        active: {
-          title: 'No active supervisees',
-          body: 'Supervisees whose requests you have accepted, including supervision in progress, will appear here.',
-        },
-        completed: {
-          title: 'No completed supervisions',
-          body: 'Supervisions that have been marked as completed will appear here.',
-        },
-        closed: {
-          title: 'No closed requests',
-          body: 'Requests that were declined or canceled will appear here.',
-        },
-      }
+  const precepteeMessages: Record<SuperviseeListGroup, { title: string; body: string }> = {
+    all: {
+      title: 'No preceptees yet',
+      body: 'Once students request a rotation with you and you accept, they will appear here.',
+    },
+    needs_action: {
+      title: "You're all caught up",
+      body: 'Accepted preceptees still waiting for an agreement from you will appear here.',
+    },
+    active: {
+      title: 'No active preceptees',
+      body: 'Students whose requests you have accepted, including rotations in progress, will appear here.',
+    },
+    completed: {
+      title: 'No completed rotations',
+      body: 'Rotations that have been marked as completed will appear here.',
+    },
+    closed: {
+      title: 'No closed requests',
+      body: 'Requests that were declined or canceled will appear here.',
+    },
+  }
+  const messages: Record<SuperviseeListGroup, { title: string; body: string }> = isPreceptor
+    ? precepteeMessages
+    : isMdClients
+      ? {
+          all: {
+            title: 'No medical director clients yet',
+            body: 'Once someone hires you as their Medical Director and you accept, they will appear here.',
+          },
+          needs_action: {
+            title: "You're all caught up",
+            body: 'Accepted clients still waiting for an agreement from you will appear here.',
+          },
+          active: {
+            title: 'No active clients',
+            body: 'Clients whose requests you have accepted, including engagements in progress, will appear here.',
+          },
+          completed: {
+            title: 'No completed engagements',
+            body: 'Engagements that have been marked as completed will appear here.',
+          },
+          closed: {
+            title: 'No closed requests',
+            body: 'Requests that were declined or canceled will appear here.',
+          },
+        }
+      : {
+          all: {
+            title: 'No supervisees yet',
+            body: 'Once supervisees request your supervision and you accept, they will appear here.',
+          },
+          needs_action: {
+            title: "You're all caught up",
+            body: 'Accepted supervisees still waiting for an agreement from you will appear here.',
+          },
+          active: {
+            title: 'No active supervisees',
+            body: 'Supervisees whose requests you have accepted, including supervision in progress, will appear here.',
+          },
+          completed: {
+            title: 'No completed supervisions',
+            body: 'Supervisions that have been marked as completed will appear here.',
+          },
+          closed: {
+            title: 'No closed requests',
+            body: 'Requests that were declined or canceled will appear here.',
+          },
+        }
   const { title, body } = messages[group]
 
   return (
@@ -583,6 +609,16 @@ function isSendAgreementDeepLink(hireId: string): boolean {
   return params.get('hire') === hireId && params.get(SEND_AGREEMENT_PARAM) === SEND_AGREEMENT_VALUE
 }
 
+/** Drop the ?hire=<id> view deep link once its agreement dialog is closed, so a refresh doesn't reopen it. */
+function clearViewAgreementDeepLink(hireId: string) {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  if (url.searchParams.get('hire') !== hireId) return
+  if (url.searchParams.get(SEND_AGREEMENT_PARAM) === SEND_AGREEMENT_VALUE) return
+  url.searchParams.delete('hire')
+  window.history.replaceState(window.history.state, '', url.toString())
+}
+
 /** Drop the one-shot deep-link params so a refresh doesn't reopen the form. */
 function clearSendAgreementDeepLink() {
   if (typeof window === 'undefined') return
@@ -903,7 +939,14 @@ function SuperviseeCard({
       )}
 
       {hasAgreement && (
-        <AgreementDialog hire={hire} open={viewAgreementOpen} onOpenChange={setViewAgreementOpen} />
+        <AgreementDialog
+          hire={hire}
+          open={viewAgreementOpen}
+          onOpenChange={(open) => {
+            setViewAgreementOpen(open)
+            if (!open) clearViewAgreementDeepLink(hire.id)
+          }}
+        />
       )}
 
       {(canSendAgreement || canEditAgreement) && (
@@ -958,10 +1001,12 @@ function SuperviseeCard({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export type SuperviseesPageMode = 'supervisors' | 'medical-directors'
+export type SuperviseesPageMode = 'supervisors' | 'medical-directors' | 'preceptors'
 
 export function SuperviseesPage({ mode = 'supervisors' }: { mode?: SuperviseesPageMode }) {
   const isMdClients = mode === 'medical-directors'
+  // /preceptees: the same list scoped to hires made for the Preceptor role.
+  const isPreceptor = mode === 'preceptors'
   // Opens on Active, as before the filters existed: the current supervision work.
   const [group, setGroup] = useState<SuperviseeListGroup>('active')
   const [page, setPage] = useState(1)
@@ -976,7 +1021,7 @@ export function SuperviseesPage({ mode = 'supervisors' }: { mode?: SuperviseesPa
     PAGE_SIZE,
     undefined,
     // Scoped by the role they hired this supervisor for (hire snapshot)
-    isMdClients ? 'medicalDirectors' : 'supervisors',
+    isMdClients ? 'medicalDirectors' : isPreceptor ? 'preceptors' : 'supervisors',
     {
       search: debouncedSearch,
       group: group === 'all' ? undefined : group,
@@ -1026,20 +1071,34 @@ export function SuperviseesPage({ mode = 'supervisors' }: { mode?: SuperviseesPa
         <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
           {isMdClients
             ? 'Clients you’ve accepted as their Medical Director are listed here, including completed and closed engagements. New requests are on Supervision Requests. Search by name or filter by status, and open the menu on any client to view full profile and engagement details.'
-            : 'Supervisees you’ve accepted are listed here, including completed and closed supervisions. New requests are on Supervision Requests. Search by name or filter by status, and open the menu on any supervisee to view full profile and supervision details.'}
+            : isPreceptor
+              ? 'Students you’ve accepted for a rotation are listed here, including completed and closed rotations. New requests are on Rotation Requests. Search by name or filter by status, and open the menu on any preceptee to view full profile and rotation details.'
+              : 'Supervisees you’ve accepted are listed here, including completed and closed supervisions. New requests are on Supervision Requests. Search by name or filter by status, and open the menu on any supervisee to view full profile and supervision details.'}
         </p>
       </div>
 
       <HireListToolbar
         search={search}
         onSearchChange={handleSearchChange}
-        searchPlaceholder={isMdClients ? 'Search clients by name' : 'Search supervisees by name'}
+        searchPlaceholder={
+          isMdClients
+            ? 'Search clients by name'
+            : isPreceptor
+              ? 'Search preceptees by name'
+              : 'Search supervisees by name'
+        }
         group={group}
         onGroupChange={(next) => handleGroupChange(next as SuperviseeListGroup)}
         groups={SUPERVISEE_LIST_GROUPS}
         view={view}
         onViewChange={setView}
-        groupLabel={isMdClients ? 'Filter clients by status' : 'Filter supervisees by status'}
+        groupLabel={
+          isMdClients
+            ? 'Filter clients by status'
+            : isPreceptor
+              ? 'Filter preceptees by status'
+              : 'Filter supervisees by status'
+        }
       />
 
       {/* ── Content ──────────────────────────────────────────────────── */}
@@ -1051,7 +1110,7 @@ export function SuperviseesPage({ mode = 'supervisors' }: { mode?: SuperviseesPa
         isSearching ? (
           <HireListNoResults onClear={clearFilters} />
         ) : (
-          <SuperviseesEmpty group={group} isMdClients={isMdClients} />
+          <SuperviseesEmpty group={group} isMdClients={isMdClients} isPreceptor={isPreceptor} />
         )
       ) : (
         <>

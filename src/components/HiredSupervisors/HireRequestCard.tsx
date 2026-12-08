@@ -67,6 +67,8 @@ interface HireRequestCardProps {
   existingReview?: Review
   /** Rendered on Hired Medical Directors — profile links + back links target the MD routes. */
   isMedicalDirectors?: boolean
+  /** Rendered on Hired Preceptors — profile links + back links target the preceptor routes. */
+  isPreceptors?: boolean
   /** 'list' renders a compact row (inside a list container) instead of a card. */
   layout?: 'card' | 'list'
 }
@@ -75,9 +77,10 @@ export function HireRequestCard({
   hire,
   existingReview,
   isMedicalDirectors = false,
+  isPreceptors = false,
   layout = 'card',
 }: HireRequestCardProps) {
-  const actions = useHireActions(hire, { existingReview, isMedicalDirectors })
+  const actions = useHireActions(hire, { existingReview, isMedicalDirectors, isPreceptors })
   const {
     supervisorName,
     workroomLink,

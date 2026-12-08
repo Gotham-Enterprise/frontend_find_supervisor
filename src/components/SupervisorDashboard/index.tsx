@@ -738,10 +738,13 @@ function SetupChecklist({
   profile,
   payoutStatus,
   onOpenChoosePlanModal,
+  onEditProfileClick,
 }: {
   profile: SupervisorProfileData
   payoutStatus: ChecklistPayoutStatus
   onOpenChoosePlanModal: () => void
+  /** "Start →" on the profile-details step opens the Edit Profile modal. */
+  onEditProfileClick: () => void
 }) {
   const steps = getChecklist(profile, payoutStatus)
   const doneCount = steps.filter((s) => s.status === 'done').length
@@ -817,12 +820,13 @@ function SetupChecklist({
                     !step.choosePlanAction &&
                     !step.adminReviewStep &&
                     !step.payoutsAction && (
-                      <Link
-                        href="/dashboard"
+                      <button
+                        type="button"
+                        onClick={onEditProfileClick}
                         className="shrink-0 rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground"
                       >
                         Start →
-                      </Link>
+                      </button>
                     )}
                   {step.status === 'upcoming' && (
                     <span className="shrink-0 text-xs text-muted-foreground">Upcoming</span>
@@ -1295,6 +1299,7 @@ export function SupervisorDashboard() {
               profile={enrichedProfile}
               payoutStatus={payoutStatus}
               onOpenChoosePlanModal={() => setChoosePlanModalOpen(true)}
+              onEditProfileClick={() => setEditModalOpen(true)}
             />
           </div>
           <div className="lg:col-span-2">

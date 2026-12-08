@@ -479,7 +479,7 @@ export async function hireSupervisor(payload: HireSupervisorRequestInput): Promi
 }
 
 /** GET /api/supervision/hires — paginated hire list for the authenticated user (supervisor or supervisee). */
-export type HiresListMode = 'supervisors' | 'medicalDirectors'
+export type HiresListMode = 'supervisors' | 'medicalDirectors' | 'preceptors'
 
 /** Status groups behind the hire list filters (server-side). */
 export type HireListGroup = 'needs_action' | 'pending' | 'active' | 'completed' | 'closed'

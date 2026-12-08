@@ -8,6 +8,7 @@ import { SupervisorProfileEditFields } from '@/components/profile-edit/Superviso
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogRoot, DialogTitle } from '@/components/ui/dialog'
 import { Form } from '@/components/ui/form'
+import { getSupervisorRoleProfileCopy } from '@/lib/constants/supervision-plan-features'
 import { useUser } from '@/lib/contexts/UserContext'
 import { useUserSnackbar } from '@/lib/contexts/UserSnackbarContext'
 import {
@@ -82,7 +83,11 @@ export function EditSupervisorProfileModal({
     <DialogRoot open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="max-w-2xl max-h-[90vh]"
-        header={<DialogTitle>Edit Supervisor Profile</DialogTitle>}
+        header={
+          <DialogTitle>
+            {getSupervisorRoleProfileCopy(profile.supervisorType).editTitle}
+          </DialogTitle>
+        }
       >
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">

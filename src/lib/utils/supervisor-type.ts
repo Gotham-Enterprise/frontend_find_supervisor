@@ -11,6 +11,21 @@ export function isPhysicianSupervisorType(supervisorType: string): boolean {
   return (PHYSICIAN_SUPERVISOR_TYPES as readonly string[]).includes(supervisorType)
 }
 
+/**
+ * Preceptors host students for program-required clinical hours. They use the
+ * license-type path (never degree types) and certifications are optional.
+ */
+export const PRECEPTOR_SUPERVISOR_TYPE = 'Preceptor'
+
+export function isPreceptorSupervisorType(supervisorType: string): boolean {
+  return supervisorType.trim() === PRECEPTOR_SUPERVISOR_TYPE
+}
+
+/** Types whose signup/edit forms do not require a certification. */
+export function requiresSupervisorCertifications(supervisorType: string): boolean {
+  return !isPhysicianSupervisorType(supervisorType) && !isPreceptorSupervisorType(supervisorType)
+}
+
 /** Supervisor types restricted to the MONTHLY supervision fee type. */
 export const MONTHLY_ONLY_SUPERVISOR_TYPES = ['Medical Director'] as const
 
@@ -20,6 +35,16 @@ export function isMonthlyOnlySupervisorType(supervisorType: string): boolean {
 
 export const MONTHLY_ONLY_FEE_TYPE_MESSAGE =
   'Only the Monthly fee type is available for this supervisor type.'
+
+/** Supervisor types restricted to the HOURLY supervision fee type (Preceptors, for now). */
+export const HOURLY_ONLY_SUPERVISOR_TYPES = [PRECEPTOR_SUPERVISOR_TYPE] as const
+
+export function isHourlyOnlySupervisorType(supervisorType: string): boolean {
+  return (HOURLY_ONLY_SUPERVISOR_TYPES as readonly string[]).includes(supervisorType.trim())
+}
+
+export const HOURLY_ONLY_FEE_TYPE_MESSAGE =
+  'Only the Hourly fee type is available for this supervisor type.'
 
 /**
  * Fee types a supervisor can pick. Medical Directors are monthly-only; everyone
@@ -31,6 +56,7 @@ export function allowedSupervisionFeeTypes(
   savedFeeType?: string | null,
 ): ('HOURLY' | 'MONTHLY')[] {
   if (isMonthlyOnlySupervisorType(supervisorType)) return ['MONTHLY']
+  if (isHourlyOnlySupervisorType(supervisorType)) return ['HOURLY']
   return savedFeeType?.toUpperCase() === 'MONTHLY' ? ['HOURLY', 'MONTHLY'] : ['HOURLY']
 }
 
@@ -148,7 +174,7 @@ function applySupervisorPhysicianRules(
     })
   }
 
-  if (!physician && data.certifications.length === 0) {
+  if (requiresSupervisorCertifications(data.supervisorType) && data.certifications.length === 0) {
     ctx.addIssue({
       code: 'custom',
       path: ['certifications'],
@@ -174,6 +200,18 @@ function applySupervisorMonthlyOnlyFeeRule(
       code: 'custom',
       path: ['supervisionFeeType'],
       message: MONTHLY_ONLY_FEE_TYPE_MESSAGE,
+    })
+  }
+  if (
+    data.supervisorType &&
+    isHourlyOnlySupervisorType(data.supervisorType) &&
+    data.supervisionFeeType &&
+    data.supervisionFeeType !== 'HOURLY'
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['supervisionFeeType'],
+      message: HOURLY_ONLY_FEE_TYPE_MESSAGE,
     })
   }
 }

@@ -60,7 +60,34 @@ function HiredSupervisorsCardsSkeleton() {
 
 // ─── Empty state ───────────────────────────────────────────────────────────────
 
-function HiredSupervisorsEmpty({ isMedicalDirectors = false }: { isMedicalDirectors?: boolean }) {
+function HiredSupervisorsEmpty({
+  isMedicalDirectors = false,
+  isPreceptors = false,
+}: {
+  isMedicalDirectors?: boolean
+  isPreceptors?: boolean
+}) {
+  if (isPreceptors) {
+    return (
+      <Card className="border-dashed shadow-sm">
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-primary/10">
+            <Briefcase className="size-7 text-primary" aria-hidden />
+          </div>
+          <p className="text-base font-semibold text-foreground">No hired preceptors yet</p>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-foreground/80">
+            Browse available preceptors and send a rotation request to get started.
+          </p>
+          <Link
+            href="/find-preceptors"
+            className={buttonVariants({ size: 'default', className: 'mt-6' })}
+          >
+            Find a Preceptor
+          </Link>
+        </div>
+      </Card>
+    )
+  }
   return (
     <Card className="border-dashed shadow-sm">
       <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -161,12 +188,13 @@ function Pagination({
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 interface HiredSupervisorsPageProps {
-  /** 'medical-directors' renders the Hired Medical Directors page. */
-  mode?: 'supervisors' | 'medical-directors'
+  /** 'medical-directors' renders Hired Medical Directors; 'preceptors' renders Hired Preceptors. */
+  mode?: 'supervisors' | 'medical-directors' | 'preceptors'
 }
 
 export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsPageProps) {
   const isMedicalDirectors = mode === 'medical-directors'
+  const isPreceptors = mode === 'preceptors'
   // Older notifications and emails link to ?sessions=, ?billing= or ?hire=<hireId>;
   // these now live in the hire's workroom (Timesheet or Billing tab, or the
   // agreement opened for review).
@@ -178,7 +206,11 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
   // `&period=<id>` on a billing link lands on that month in the workroom.
   const periodLinkId = searchParams.get('period')
   useEffect(() => {
-    const listPath = isMedicalDirectors ? '/hired-medical-directors' : '/hired-supervisors'
+    const listPath = isMedicalDirectors
+      ? '/hired-medical-directors'
+      : isPreceptors
+        ? '/hired-preceptors'
+        : '/hired-supervisors'
     if (sessionsLinkId) router.replace(workroomHref(sessionsLinkId, 'timesheet', listPath))
     else if (billingLinkId)
       router.replace(
@@ -186,7 +218,15 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
       )
     else if (hireLinkId)
       router.replace(`${workroomHref(hireLinkId, undefined, listPath)}?agreement=review`)
-  }, [isMedicalDirectors, sessionsLinkId, billingLinkId, hireLinkId, periodLinkId, router])
+  }, [
+    isMedicalDirectors,
+    isPreceptors,
+    sessionsLinkId,
+    billingLinkId,
+    hireLinkId,
+    periodLinkId,
+    router,
+  ])
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState<HireListGroupFilter>('all')
@@ -198,7 +238,7 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
     page,
     PAGE_SIZE,
     undefined,
-    isMedicalDirectors ? 'medicalDirectors' : 'supervisors',
+    isMedicalDirectors ? 'medicalDirectors' : isPreceptors ? 'preceptors' : 'supervisors',
     { search: debouncedSearch, group: group === 'all' ? undefined : group },
   )
   const hasFilters = debouncedSearch.trim() !== '' || group !== 'all'
@@ -234,23 +274,31 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
   return (
     <div className="space-y-8">
       <p className="text-base leading-relaxed text-muted-foreground">
-        Everyone you&apos;ve asked to supervise you is listed here. Each card shows format, fee, and
-        current status. Open the menu to view a supervisor&apos;s profile, see full request details,
-        or take other actions.
+        {isPreceptors
+          ? "Every preceptor you've asked to host your rotation is listed here. Each card shows format, fee, and current status. Open the menu to view a preceptor's profile, see full request details, or take other actions."
+          : "Everyone you've asked to supervise you is listed here. Each card shows format, fee, and current status. Open the menu to view a supervisor's profile, see full request details, or take other actions."}
       </p>
 
       <HireListToolbar
         search={search}
         onSearchChange={handleSearchChange}
         searchPlaceholder={
-          isMedicalDirectors ? 'Search medical directors by name' : 'Search supervisors by name'
+          isMedicalDirectors
+            ? 'Search medical directors by name'
+            : isPreceptors
+              ? 'Search preceptors by name'
+              : 'Search supervisors by name'
         }
         group={group}
         onGroupChange={handleGroupChange}
         view={view}
         onViewChange={setView}
         groupLabel={
-          isMedicalDirectors ? 'Filter medical directors by status' : 'Filter supervisors by status'
+          isMedicalDirectors
+            ? 'Filter medical directors by status'
+            : isPreceptors
+              ? 'Filter preceptors by status'
+              : 'Filter supervisors by status'
         }
       />
 
@@ -262,7 +310,10 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
         hasFilters ? (
           <HireListNoResults onClear={clearFilters} />
         ) : (
-          <HiredSupervisorsEmpty isMedicalDirectors={isMedicalDirectors} />
+          <HiredSupervisorsEmpty
+            isMedicalDirectors={isMedicalDirectors}
+            isPreceptors={isPreceptors}
+          />
         )
       ) : (
         <>
@@ -275,6 +326,7 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
                   hire={hire}
                   existingReview={reviewsByHireId.get(hire.id)}
                   isMedicalDirectors={isMedicalDirectors}
+                  isPreceptors={isPreceptors}
                   layout="list"
                 />
               ))}
@@ -287,6 +339,7 @@ export function HiredSupervisorsPage({ mode = 'supervisors' }: HiredSupervisorsP
                   hire={hire}
                   existingReview={reviewsByHireId.get(hire.id)}
                   isMedicalDirectors={isMedicalDirectors}
+                  isPreceptors={isPreceptors}
                 />
               ))}
             </div>
