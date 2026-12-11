@@ -15,12 +15,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 
+import { FaqSection } from '@/components/seo/FaqSection'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { PublicResultsCta } from '@/components/seo/PublicResultsCta'
 import { PublicSuperviseeFilters } from '@/components/seo/PublicSuperviseeFilters'
 import { SuperviseeCard } from '@/components/seo/SuperviseeCard'
 import { fetchPublicSupervisees } from '@/lib/api/public-supervisees'
 import { buildMetadata, SITE_NAME } from '@/lib/seo/config'
+import { getPrecepteeIndexFaqs } from '@/lib/seo/faq-data'
 import { generateOrganizationJsonLd, generateWebSiteJsonLd } from '@/lib/seo/jsonld'
 import {
   BROWSE_PRECEPTEES_PATH,
@@ -212,6 +214,11 @@ export default async function BrowsePrecepteesPage({ searchParams }: PageProps) 
             ))}
           </div>
         </section>
+
+        <FaqSection
+          faqs={getPrecepteeIndexFaqs()}
+          heading="Frequently Asked Questions About Preceptees"
+        />
       </div>
     </>
   )

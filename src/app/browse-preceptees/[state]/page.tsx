@@ -17,10 +17,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Breadcrumb } from '@/components/seo/Breadcrumb'
+import { FaqSection } from '@/components/seo/FaqSection'
 import { PublicResultsCta } from '@/components/seo/PublicResultsCta'
 import { SuperviseeCard } from '@/components/seo/SuperviseeCard'
 import { fetchPublicSupervisees } from '@/lib/api/public-supervisees'
 import { buildMetadata, SITE_NAME } from '@/lib/seo/config'
+import { getPrecepteeStateFaqs } from '@/lib/seo/faq-data'
 import {
   BROWSE_PRECEPTEES_PATH,
   isValidStateSlug,
@@ -176,6 +178,12 @@ export default async function StatePrecepteesPage({ params }: Props) {
             />
           </>
         )}
+
+        {/* FAQ */}
+        <FaqSection
+          faqs={getPrecepteeStateFaqs(stateName)}
+          heading={`${stateName} Preceptee FAQs`}
+        />
 
         {/* Browse other states */}
         <section aria-labelledby="other-states-heading" className="mt-12">
