@@ -33,6 +33,11 @@ const browseLinks = [
     href: '/browse-supervisees',
     description: 'Professionals looking for a Supervisor',
   },
+  {
+    label: 'Preceptees',
+    href: '/browse-preceptees',
+    description: 'Students looking for a Preceptor and clinical rotation',
+  },
 ]
 
 const sectionLinks = [

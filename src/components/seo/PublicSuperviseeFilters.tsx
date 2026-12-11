@@ -4,7 +4,12 @@ import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
 
-import { US_STATES } from '@/lib/seo/routes'
+import {
+  BROWSE_PRECEPTEES_PATH,
+  BROWSE_SUPERVISEES_PATH,
+  type PublicSuperviseeDirectoryPath,
+  US_STATES,
+} from '@/lib/seo/routes'
 
 // ---------------------------------------------------------------------------
 // Static filter options
@@ -43,6 +48,24 @@ export interface PublicSuperviseeFilterValues {
 
 interface PublicSuperviseeFiltersProps {
   initialValues: PublicSuperviseeFilterValues
+  /** Directory the bar pushes to; defaults to /browse-supervisees. */
+  basePath?: PublicSuperviseeDirectoryPath
+}
+
+const COPY: Record<
+  PublicSuperviseeDirectoryPath,
+  { placeholder: string; searchLabel: string; formatLabel: string }
+> = {
+  [BROWSE_SUPERVISEES_PATH]: {
+    placeholder: 'Search by occupation, specialty…',
+    searchLabel: 'Search supervisees by occupation or specialty',
+    formatLabel: 'Filter by supervision format',
+  },
+  [BROWSE_PRECEPTEES_PATH]: {
+    placeholder: 'Search by program, school, rotation…',
+    searchLabel: 'Search preceptees by program, school, or rotation focus',
+    formatLabel: 'Filter by rotation format',
+  },
 }
 
 // ---------------------------------------------------------------------------
@@ -50,13 +73,17 @@ interface PublicSuperviseeFiltersProps {
 // ---------------------------------------------------------------------------
 
 /**
- * Horizontal sticky filter bar for the public /browse-supervisees page.
- * Syncs filter state to URL query params via router.push so results
- * are always server-rendered and shareable.
+ * Horizontal sticky filter bar for the public /browse-supervisees and
+ * /browse-preceptees pages. Syncs filter state to URL query params via
+ * router.push so results are always server-rendered and shareable.
  */
-export function PublicSuperviseeFilters({ initialValues }: PublicSuperviseeFiltersProps) {
+export function PublicSuperviseeFilters({
+  initialValues,
+  basePath = BROWSE_SUPERVISEES_PATH,
+}: PublicSuperviseeFiltersProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const copy = COPY[basePath]
 
   // Derive state/format directly from the URL — they push immediately so
   // there is never a desync, and no useEffect is needed to keep them in sync.
@@ -82,13 +109,13 @@ export function PublicSuperviseeFilters({ initialValues }: PublicSuperviseeFilte
       if (next.state) params.set('state', next.state)
       if (next.format) params.set('format', next.format)
       const qs = params.toString()
-      router.push(`/browse-supervisees${qs ? `?${qs}` : ''}`, { scroll: false })
+      router.push(`${basePath}${qs ? `?${qs}` : ''}`, { scroll: false })
       // New results start from the top. Without this, browser scroll anchoring
       // keeps the old scroll offset while the heading/hero above the results
       // changes, tucking the page heading under the sticky header + filter bar.
       window.scrollTo({ top: 0 })
     },
-    [q, state, format, router],
+    [q, state, format, router, basePath],
   )
 
   function handleQChange(value: string) {
@@ -109,7 +136,7 @@ export function PublicSuperviseeFilters({ initialValues }: PublicSuperviseeFilte
 
   function clearAll() {
     setQ('')
-    router.push('/browse-supervisees', { scroll: false })
+    router.push(basePath, { scroll: false })
     window.scrollTo({ top: 0 })
   }
 
@@ -138,8 +165,8 @@ export function PublicSuperviseeFilters({ initialValues }: PublicSuperviseeFilte
                 type="search"
                 value={q}
                 onChange={(e) => handleQChange(e.target.value)}
-                placeholder="Search by occupation, specialty…"
-                aria-label="Search supervisees by occupation or specialty"
+                placeholder={copy.placeholder}
+                aria-label={copy.searchLabel}
                 className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
             </div>
@@ -178,7 +205,7 @@ export function PublicSuperviseeFilters({ initialValues }: PublicSuperviseeFilte
             <select
               value={format}
               onChange={(e) => handleFormatChange(e.target.value)}
-              aria-label="Filter by supervision format"
+              aria-label={copy.formatLabel}
               className="h-10 rounded-md border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 sm:w-36"
             >
               <option value="">All Formats</option>

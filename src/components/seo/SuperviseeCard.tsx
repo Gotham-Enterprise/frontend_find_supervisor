@@ -2,9 +2,10 @@ import Link from 'next/link'
 
 import { getAvatarColor } from '@/components/SearchSupervisee/helpers'
 import type { PublicSuperviseeSummary } from '@/lib/api/public-supervisees'
-import { profileStateSlug } from '@/lib/seo/routes'
+import { isPublicPreceptee, publicSuperviseeProfilePath } from '@/lib/api/public-supervisees'
 import {
   formatCredentialWithState,
+  formatDateOnly,
   formatHowSoonLooking,
   formatSupervisionFormat,
 } from '@/lib/utils/profile-formatters'
@@ -23,19 +24,18 @@ interface SuperviseeCardProps {
 }
 
 /**
- * Lightweight supervisee card for the public /browse-supervisees pages; links to
- * the public profile at /browse-supervisees/[state]/[id].
+ * Lightweight supervisee card for the public /browse-supervisees and
+ * /browse-preceptees pages; links to the public profile at
+ * /[directory]/[state]/[id], where the directory follows the supervisee
+ * (students who need a Preceptor live under /browse-preceptees).
  * Server Component — no auth dependencies. `fullName` arrives already masked
  * server-side ("Maria S"), so it is rendered as-is with no client re-masking.
  */
 export function SuperviseeCard({ supervisee, index, stateSlug }: SuperviseeCardProps) {
-  const resolvedStateSlug =
-    stateSlug ??
-    profileStateSlug(supervisee.state, supervisee.stateOfLicensure, supervisee.licensureState)
+  const isPreceptee = isPublicPreceptee(supervisee)
   // No recognizable state means no profile URL — fall back to the signup CTA.
-  const profileHref = resolvedStateSlug
-    ? `/browse-supervisees/${resolvedStateSlug}/${supervisee.id}`
-    : null
+  const profileHref = publicSuperviseeProfilePath(supervisee, stateSlug)
+  const signupHref = isPreceptee ? '/signup?type=preceptor' : '/signup?type=supervisor'
   const format = supervisee.preferredFormat
     ? formatSupervisionFormat(supervisee.preferredFormat)
     : ''
@@ -50,16 +50,29 @@ export function SuperviseeCard({ supervisee, index, stateSlug }: SuperviseeCardP
     .filter(Boolean)
     .map(supervisionTypeDisplayLabel)
     .join(', ')
+  // Students: the preceptor profession their program allows ("Dentist"), falling
+  // back to the generic "Preceptor" need.
+  const preceptorNeeded = supervisee.preferredSupervisorOccupation || supervisorNeeded
   // Quick-scan card: credential only — occupation, specialty, budget and the
-  // ideal-supervisor text live on the profile page.
-  const credential = supervisee.title
-    ? formatCredentialWithState(supervisee.title, supervisee.licensureState)
-    : supervisee.occupation
-  const tags = [
-    format,
-    supervisionStates && `Seeking supervision in ${supervisionStates}`,
-    timeline,
-  ].filter(Boolean)
+  // ideal-supervisor text live on the profile page. Students have no credential
+  // yet, so their program (e.g. "Dental Hygiene Student") takes that line.
+  const credential = isPreceptee
+    ? supervisee.degreeProgram || supervisee.occupation
+    : supervisee.title
+      ? formatCredentialWithState(supervisee.title, supervisee.licensureState)
+      : supervisee.occupation
+  const rotationStart = supervisee.rotationStartDate
+    ? formatDateOnly(supervisee.rotationStartDate)
+    : ''
+  const tags = isPreceptee
+    ? [
+        format,
+        supervisionStates && `Seeking placement in ${supervisionStates}`,
+        rotationStart ? `Rotation starts ${rotationStart}` : timeline,
+      ].filter(Boolean)
+    : [format, supervisionStates && `Seeking supervision in ${supervisionStates}`, timeline].filter(
+        Boolean,
+      )
 
   return (
     <article className="flex flex-col gap-3 rounded-xl border bg-card p-5 transition-shadow hover:shadow-md">
@@ -84,18 +97,28 @@ export function SuperviseeCard({ supervisee, index, stateSlug }: SuperviseeCardP
         <div className="min-w-0">
           <h3 className="truncate font-semibold text-foreground">{supervisee.fullName}</h3>
           {credential && <p className="truncate text-sm text-muted-foreground">{credential}</p>}
+          {isPreceptee && supervisee.schoolName && (
+            <p className="truncate text-sm text-muted-foreground">{supervisee.schoolName}</p>
+          )}
           {supervisee.location && (
             <p className="text-sm text-muted-foreground">{supervisee.location}</p>
           )}
         </div>
       </div>
 
-      {supervisorNeeded && (
-        <p className="text-sm">
-          <span className="font-medium text-foreground">Supervisor Needed: </span>
-          <span className="text-muted-foreground">{supervisorNeeded}</span>
-        </p>
-      )}
+      {isPreceptee
+        ? preceptorNeeded && (
+            <p className="text-sm">
+              <span className="font-medium text-foreground">Preceptor Needed: </span>
+              <span className="text-muted-foreground">{preceptorNeeded}</span>
+            </p>
+          )
+        : supervisorNeeded && (
+            <p className="text-sm">
+              <span className="font-medium text-foreground">Supervisor Needed: </span>
+              <span className="text-muted-foreground">{supervisorNeeded}</span>
+            </p>
+          )}
 
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -112,7 +135,7 @@ export function SuperviseeCard({ supervisee, index, stateSlug }: SuperviseeCardP
 
       {/* CTA */}
       <Link
-        href={profileHref ?? '/signup?type=supervisor'}
+        href={profileHref ?? signupHref}
         className="mt-auto inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
       >
         {profileHref ? 'View Profile' : 'Sign up to connect'}

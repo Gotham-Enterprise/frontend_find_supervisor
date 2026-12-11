@@ -32,7 +32,7 @@ export function assertPublicDataAvailable(
 
 /**
  * Homepage teaser sections (async server component): a small sample of the
- * publicly browsable Supervisors, Medical Directors, and Supervisees with
+ * publicly browsable Supervisors, Medical Directors, Supervisees, and Preceptees with
  * "See More" links into the full browse pages. A block hides itself when the
  * API answered with zero rows, so the homepage never shows an empty grid.
  *
@@ -43,23 +43,32 @@ export function assertPublicDataAvailable(
  * the last good version. See {@link assertPublicDataAvailable}.
  */
 export async function BrowseTeasers() {
-  const [supervisorResult, medicalDirectorResult, superviseeResult] = await Promise.all([
-    fetchPublicSupervisors({ limit: TEASER_LIMIT, searchMode: 'supervisors' }),
-    fetchPublicSupervisors({ limit: TEASER_LIMIT, searchMode: 'medicalDirectors' }),
-    fetchPublicSupervisees({ limit: TEASER_LIMIT }),
-  ])
+  const [supervisorResult, medicalDirectorResult, superviseeResult, precepteeResult] =
+    await Promise.all([
+      fetchPublicSupervisors({ limit: TEASER_LIMIT, searchMode: 'supervisors' }),
+      fetchPublicSupervisors({ limit: TEASER_LIMIT, searchMode: 'medicalDirectors' }),
+      fetchPublicSupervisees({ limit: TEASER_LIMIT, needType: 'supervisee' }),
+      fetchPublicSupervisees({ limit: TEASER_LIMIT, needType: 'preceptee' }),
+    ])
 
   assertPublicDataAvailable({
     supervisors: supervisorResult.ok,
     medicalDirectors: medicalDirectorResult.ok,
     supervisees: superviseeResult.ok,
+    preceptees: precepteeResult.ok,
   })
 
   const { supervisors } = supervisorResult
   const { supervisors: medicalDirectors } = medicalDirectorResult
   const { supervisees } = superviseeResult
+  const { supervisees: preceptees } = precepteeResult
 
-  if (supervisors.length === 0 && medicalDirectors.length === 0 && supervisees.length === 0) {
+  if (
+    supervisors.length === 0 &&
+    medicalDirectors.length === 0 &&
+    supervisees.length === 0 &&
+    preceptees.length === 0
+  ) {
     return null
   }
 
@@ -139,6 +148,32 @@ export async function BrowseTeasers() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {supervisees.map((supervisee, index) => (
                 <SuperviseeCard key={supervisee.id} supervisee={supervisee} index={index} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {preceptees.length > 0 && (
+          <div>
+            <div className="mb-8 flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+              <div>
+                <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                  Preceptees Looking for a Rotation
+                </h2>
+                <p className="mt-2 text-muted-foreground">
+                  Students who need a Preceptor to complete their clinical or field hours.
+                </p>
+              </div>
+              <Link
+                href="/browse-preceptees"
+                className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent"
+              >
+                See More Preceptees
+              </Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {preceptees.map((preceptee, index) => (
+                <SuperviseeCard key={preceptee.id} supervisee={preceptee} index={index} />
               ))}
             </div>
           </div>

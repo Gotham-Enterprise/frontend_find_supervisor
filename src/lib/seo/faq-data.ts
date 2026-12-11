@@ -233,6 +233,63 @@ export function getPreceptorStateFaqs(stateName: string): FaqItem[] {
 }
 
 // ---------------------------------------------------------------------------
+// Preceptee FAQ (students browsing for a Preceptor, read by prospective Preceptors)
+// ---------------------------------------------------------------------------
+
+export function getPrecepteeIndexFaqs(): FaqItem[] {
+  return [
+    {
+      question: 'What is a preceptee?',
+      answer:
+        'A preceptee is a student enrolled in a degree program who must complete supervised clinical or field hours at a work setting to graduate. On Find A Supervisor, preceptees include Nurse Practitioner, Physician Assistant, Physical Therapy, PTA, dental hygiene, dental assistant, COTA, speech-language pathology, and pharmacy students.',
+    },
+    {
+      question: 'Who can host a preceptee?',
+      answer:
+        'Licensed Nurse Practitioners, Physicians (MD/DO), Physical Therapists, Pharmacists, Dentists, Occupational Therapists, and Speech Language Pathologists can sign up as Preceptors. Students only see Preceptors in the professions their program allows, so every request you receive matches your license.',
+    },
+    {
+      question: 'What does a preceptee profile show?',
+      answer:
+        "Each profile lists the student's program and school, the preceptor profession they need, the states where they are seeking a placement, their rotation window and required clinical hours, preferred format, timeline, and budget. Names are shown as first name and last initial until you connect.",
+    },
+    {
+      question: 'How do I connect with a preceptee?',
+      answer:
+        'Browse preceptees by state and format, open a profile, then create a Preceptor account to message students directly and accept rotation requests. Once you match, the preceptorship agreement is handled on the platform.',
+    },
+    {
+      question: 'Do preceptors get paid for hosting a student?',
+      answer:
+        "Many students pay an hourly preceptor fee, and each profile shows the student's budget when they set one. Agree on the fee, hours, and documentation requirements with the student and their program before the rotation starts.",
+    },
+  ]
+}
+
+/** FAQs for /browse-preceptees/[state] pages. */
+export function getPrecepteeStateFaqs(stateName: string): FaqItem[] {
+  return [
+    {
+      question: `How do I find students who need a preceptor in ${stateName}?`,
+      answer: `On Find A Supervisor, browse preceptees seeking a placement in ${stateName}. Review each student\'s program, rotation window, required hours, and preferred format, then create a Preceptor account to message them directly.`,
+    },
+    {
+      question: `Do I need a ${stateName} license to host a student there?`,
+      answer: `A Preceptor supervising patient care in ${stateName} generally needs an active ${stateName} license in their profession. Your profile lists the states where you are licensed, so students in ${stateName} can find you.`,
+    },
+    {
+      question: `Can I host a preceptee in ${stateName} virtually?`,
+      answer: `Some programs allow telehealth or hybrid rotations, but most clinical hours must be completed on site. Confirm what ${stateName} licensing boards and the student\'s program allow before agreeing on a format.`,
+    },
+    {
+      question: 'What should I confirm before hosting a student?',
+      answer:
+        "Confirm the student's program requirements, whether the school needs an affiliation agreement with your site, the rotation dates and total hours, how hours and evaluations will be documented, and the fee you agree on.",
+    },
+  ]
+}
+
+// ---------------------------------------------------------------------------
 // License-type + state FAQ
 // ---------------------------------------------------------------------------
 

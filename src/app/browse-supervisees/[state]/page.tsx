@@ -64,6 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { supervisees } = await fetchPublicSupervisees({
     state: stateAbbreviation,
     stateFullName: stateName,
+    needType: 'supervisee',
     limit: MIN_SUPERVISEES_TO_INDEX,
   })
 
@@ -90,9 +91,11 @@ export default async function StateSuperviseesPage({ params }: Props) {
   const stateName = stateSlugToDisplayName(stateSlug)
   const stateAbbreviation = stateSlugToAbbreviation(stateSlug) ?? stateSlug.toUpperCase()
 
+  // Students who need a Preceptor are listed under /browse-preceptees instead.
   const { supervisees, meta } = await fetchPublicSupervisees({
     state: stateAbbreviation,
     stateFullName: stateName,
+    needType: 'supervisee',
     limit: PUBLIC_RESULTS_LIMIT,
   })
 

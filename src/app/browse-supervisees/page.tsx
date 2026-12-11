@@ -3,7 +3,8 @@
  *
  * The guest-facing counterpart of /supervisors: prospective Supervisors can
  * browse Supervisees who are looking for supervision, then sign up to connect.
- * Supervisee names arrive already masked server-side ("Maria S").
+ * Supervisee names arrive already masked server-side ("Maria S"). Students who
+ * need a Preceptor have their own directory at /browse-preceptees.
  *
  * Filters are driven by URL query params so results are shareable and
  * server-rendered on every navigation:
@@ -89,11 +90,13 @@ export default async function BrowseSuperviseesPage({ searchParams }: PageProps)
   const hasFilters = Boolean(state || format || q)
 
   // Fetch results (always — even without filters, show a default listing)
+  // Students who need a Preceptor are listed under /browse-preceptees instead.
   const { supervisees, meta } = await fetchPublicSupervisees({
     state: state ?? undefined,
     stateFullName: state ? stateAbbreviationToDisplayName(state) : undefined,
     preferredFormat: preferredFormat || undefined,
     keywords: q ?? undefined,
+    needType: 'supervisee',
     limit: PUBLIC_RESULTS_LIMIT,
   })
 
