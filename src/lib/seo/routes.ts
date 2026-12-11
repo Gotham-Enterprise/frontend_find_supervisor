@@ -43,6 +43,7 @@ export const PUBLIC_INDEXABLE_ROUTES = [
   '/medical-directors',
   '/preceptors',
   '/browse-supervisees',
+  '/browse-preceptees',
   '/contact',
   '/contact-us',
 ] as const
@@ -286,6 +287,16 @@ export const SUPERVISORS_PATH = '/supervisors'
 export const MEDICAL_DIRECTORS_PATH = '/medical-directors'
 /** Preceptors (clinical placements for students) have their own directory, like Medical Directors. */
 export const PRECEPTORS_PATH = '/preceptors'
+
+/**
+ * Public supervisee directories. Students who need a Preceptor are listed under
+ * /browse-preceptees; every other supervisee under /browse-supervisees.
+ */
+export const BROWSE_SUPERVISEES_PATH = '/browse-supervisees'
+export const BROWSE_PRECEPTEES_PATH = '/browse-preceptees'
+export type PublicSuperviseeDirectoryPath =
+  | typeof BROWSE_SUPERVISEES_PATH
+  | typeof BROWSE_PRECEPTEES_PATH
 
 /**
  * /preceptors?discipline=<slug> → preceptor occupation name (the PRECEPTOR

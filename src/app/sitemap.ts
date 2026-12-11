@@ -3,6 +3,7 @@ import type { MetadataRoute } from 'next'
 import { fetchAllPublicSupervisorIds } from '@/lib/api/public-supervisors'
 import { SITE_URL } from '@/lib/seo/config'
 import {
+  BROWSE_PRECEPTEES_PATH,
   MEDICAL_DIRECTORS_PATH,
   PRECEPTORS_PATH,
   profileStateSlug,
@@ -40,6 +41,12 @@ const STATIC_PAGES: MetadataRoute.Sitemap = [
   },
   {
     url: `${SITE_URL}/browse-supervisees`,
+    lastModified: new Date(),
+    changeFrequency: 'daily',
+    priority: 0.8,
+  },
+  {
+    url: `${SITE_URL}${BROWSE_PRECEPTEES_PATH}`,
     lastModified: new Date(),
     changeFrequency: 'daily',
     priority: 0.8,
@@ -87,6 +94,14 @@ const PRECEPTOR_STATE_PAGES: MetadataRoute.Sitemap = Object.keys(US_STATES).map(
 /** Supervisee state pSEO pages — one per US state (thin ones self-noindex). */
 const SUPERVISEE_STATE_PAGES: MetadataRoute.Sitemap = Object.keys(US_STATES).map((stateSlug) => ({
   url: `${SITE_URL}/browse-supervisees/${stateSlug}`,
+  lastModified: new Date(),
+  changeFrequency: 'weekly' as const,
+  priority: 0.7,
+}))
+
+/** Preceptee state pSEO pages — one per US state (thin ones self-noindex). */
+const PRECEPTEE_STATE_PAGES: MetadataRoute.Sitemap = Object.keys(US_STATES).map((stateSlug) => ({
+  url: `${SITE_URL}${BROWSE_PRECEPTEES_PATH}/${stateSlug}`,
   lastModified: new Date(),
   changeFrequency: 'weekly' as const,
   priority: 0.7,
@@ -159,6 +174,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...MEDICAL_DIRECTOR_STATE_PAGES,
     ...PRECEPTOR_STATE_PAGES,
     ...SUPERVISEE_STATE_PAGES,
+    ...PRECEPTEE_STATE_PAGES,
     ...SUPERVISOR_TYPE_STATE_PAGES,
     ...LICENSE_STATE_PAGES,
     ...profilePages(

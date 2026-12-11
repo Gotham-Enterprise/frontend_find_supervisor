@@ -53,7 +53,8 @@ const staticColumns: FooterColumn[] = [
 
 /**
  * Public footer (async server component). The "Find Supervisors", "Find
- * Medical Directors", "Find Preceptors", and "Find Supervisees" state links are data-driven: the
+ * Medical Directors", "Find Preceptors", "Find Supervisees", and "Find Preceptees"
+ * state links are data-driven: the
  * states with the most publicly visible members, fetched with 1h ISR. States
  * without any members are never listed; if the data is unavailable, only the
  * "Browse All" links render.
@@ -114,20 +115,32 @@ export async function PublicFooter() {
     }),
   ]
 
+  const precepteeLinks: FooterLink[] = [
+    { label: 'Browse All Preceptees', href: '/browse-preceptees' },
+    ...topStates.preceptees.map(({ state }) => {
+      const slug = stateAbbreviationToSlug(state)
+      return {
+        label: `Preceptees in ${stateAbbreviationToDisplayName(state)}`,
+        href: slug ? `/browse-preceptees/${slug}` : `/browse-preceptees?state=${state}`,
+      }
+    }),
+  ]
+
   const footerColumns: FooterColumn[] = [
     { heading: 'Find Supervisors', links: supervisorLinks },
     { heading: 'Find Medical Directors', links: medicalDirectorLinks },
     { heading: 'Find Preceptors', links: preceptorLinks },
     { heading: 'Find Supervisees', links: superviseeLinks },
+    { heading: 'Find Preceptees', links: precepteeLinks },
     ...staticColumns,
   ]
 
   return (
     <footer className="border-t bg-background">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        {/* Brand row on top, then the six link columns (3 per row on md, 6 on lg) */}
-        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-          <div className="sm:col-span-2 md:col-span-3 lg:col-span-6">
+        {/* Brand row on top, then the seven link columns (3 per row on md, 4 on lg) */}
+        <div className="grid gap-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="sm:col-span-2 md:col-span-3 lg:col-span-4">
             <a
               href="https://www.gothamenterprisesltd.com/"
               target="_blank"
