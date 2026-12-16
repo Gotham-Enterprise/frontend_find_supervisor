@@ -80,6 +80,18 @@ function normalize(value: string): string {
 }
 
 /**
+ * Behavior analysis (ABA) lives inside the Mental Health Counselors type but is
+ * its own market: BCaBAs and RBTs are supervised only by a BCBA, and a BCBA
+ * supervises only them (product decision, 2026-12-15). Mirrors the backend.
+ */
+export const BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION = 'Board Certified Behavior Analyst Supervisors'
+
+export const BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS = [
+  'Board Certified Assistant Behavior Analyst',
+  'Registered Behavior Technician',
+] as const
+
+/**
  * The only occupations a supervisee may sign up under (per product rules):
  * one entry per allowlisted associate/intern-level mental health credential,
  * plus Nurse Practitioners and Physician Assistants. Names must match the
@@ -116,6 +128,8 @@ export const SUPERVISEE_ALLOWED_OCCUPATIONS = [
   // Psychology
   'Licensed Psychological Associate',
   'Psychologist Intern',
+  // Behavior analysis — supervised by a BCBA only (isBehaviorAnalysisPairingAllowed)
+  ...BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS,
   // Healthcare — supervised by a Supervising/Collaborating Physician
   PHYSICIAN_ASSISTANT_OCCUPATION,
   NURSE_PRACTITIONER_OCCUPATION,
@@ -154,7 +168,25 @@ export function isPreceptorOccupationEligibleForPreceptee(
   return allowed.some((name) => normalize(name) === wanted)
 }
 
-/** Allowlisted mental-health occupations (everything except NP, PA and students). */
+const BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS_NORMALIZED = new Set<string>(
+  BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS.map((name) => normalize(name)),
+)
+
+/** BCaBA / RBT — supervised only by a BCBA. */
+export function isBehaviorAnalysisSuperviseeOccupation(occupationName: string): boolean {
+  return BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS_NORMALIZED.has(normalize(occupationName))
+}
+
+/** The BCBA supervisor occupation (a Mental Health Counselors occupation). */
+export function isBehaviorAnalystSupervisorOccupation(occupationName: string): boolean {
+  return normalize(occupationName) === normalize(BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION)
+}
+
+/**
+ * Allowlisted occupations eligible for the Mental Health Counselors type
+ * (everything except NP, PA and students) — the mental-health credentials plus
+ * behavior analysis (BCaBA / RBT), which is further scoped to BCBA supervisors.
+ */
 const MENTAL_HEALTH_OCCUPATIONS_NORMALIZED = new Set(
   SUPERVISEE_ALLOWED_OCCUPATIONS.filter(
     (name) =>
@@ -208,7 +240,8 @@ export function filterPrecepteeOccupationOptions<T extends { label: string }>(
 
 /**
  * Splits the (already filtered) supervisee occupation options into labeled dropdown
- * groups: "Medical" (NP + PA) first, then "Mental Health". Anything outside the
+ * groups: "Medical" (NP + PA) first, then "Mental Health" and "Behavior
+ * Analysis" (BCaBA / RBT). Anything outside the
  * allowlist (e.g. a kept legacy occupation on profile edit) falls into "Other".
  * Empty groups are omitted.
  */
@@ -217,6 +250,7 @@ export function groupSuperviseeOccupationOptions<T extends { label: string }>(
 ): { label: string; options: T[] }[] {
   const medical: T[] = []
   const mentalHealth: T[] = []
+  const behaviorAnalysis: T[] = []
   const students: T[] = []
   const other: T[] = []
   for (const option of options) {
@@ -225,6 +259,8 @@ export function groupSuperviseeOccupationOptions<T extends { label: string }>(
       isPhysicianAssistantOccupation(option.label)
     ) {
       medical.push(option)
+    } else if (isBehaviorAnalysisSuperviseeOccupation(option.label)) {
+      behaviorAnalysis.push(option)
     } else if (isMentalHealthSuperviseeOccupation(option.label)) {
       mentalHealth.push(option)
     } else if (isPrecepteeOccupation(option.label)) {
@@ -236,6 +272,7 @@ export function groupSuperviseeOccupationOptions<T extends { label: string }>(
   return [
     { label: 'Medical', options: medical },
     { label: 'Mental Health', options: mentalHealth },
+    { label: 'Behavior Analysis', options: behaviorAnalysis },
     { label: 'Students', options: students },
     { label: 'Other', options: other },
   ].filter((group) => group.options.length > 0)
@@ -304,6 +341,69 @@ export function isMedicalDirectorType(type: { code?: string; name?: string }): b
 
 export function isPreceptorType(type: { code?: string; name?: string }): boolean {
   return resolveSupervisorTypeCode(type) === SUPERVISOR_TYPE_CODES.PRECEPTOR
+}
+
+/**
+ * Whether a stored supervisor-type value (display name, or the enum code on
+ * legacy rows) is the Mental Health Counselors type.
+ */
+export function isMentalHealthSupervisorTypeValue(
+  supervisorType: string | null | undefined,
+): boolean {
+  const value = supervisorType?.trim() ?? ''
+  if (!value) return false
+  return (
+    value.toUpperCase() === SUPERVISOR_TYPE_CODES.MENTAL_HEALTH_COUNSELORS ||
+    resolveSupervisorTypeCode({ name: value }) === SUPERVISOR_TYPE_CODES.MENTAL_HEALTH_COUNSELORS
+  )
+}
+
+/**
+ * Occupation-level pairing inside the Mental Health Counselors type:
+ *  - a BCBA supervisor pairs only with BCaBA / RBT supervisees;
+ *  - a BCaBA / RBT pairs with no other Mental Health Counselors supervisor.
+ * Other supervisor types (e.g. Medical Director) are not affected. The backend
+ * enforces the same rule on search, recommendations and hires.
+ */
+export function isBehaviorAnalysisPairingAllowed({
+  supervisorType,
+  supervisorOccupation,
+  superviseeOccupation,
+}: {
+  supervisorType: string | null | undefined
+  supervisorOccupation: string | null | undefined
+  superviseeOccupation: string | null | undefined
+}): boolean {
+  const superviseeIsBehaviorAnalysis = isBehaviorAnalysisSuperviseeOccupation(
+    superviseeOccupation ?? '',
+  )
+  if (isBehaviorAnalystSupervisorOccupation(supervisorOccupation ?? '')) {
+    return superviseeIsBehaviorAnalysis
+  }
+  if (superviseeIsBehaviorAnalysis && isMentalHealthSupervisorTypeValue(supervisorType)) {
+    return false
+  }
+  return true
+}
+
+/**
+ * Narrows a supervision type's supervisor occupations to the ones a supervisee
+ * of `superviseeOccupationName` may request (behavior analysis pairing): a
+ * BCaBA / RBT is left with the BCBA occupation, everyone else loses it.
+ */
+export function filterSupervisorOccupationsForSupervisee<T extends { name: string }>(
+  type: { code?: string; name?: string },
+  occupations: readonly T[],
+  superviseeOccupationName: string,
+): T[] {
+  const supervisorType = resolveSupervisorTypeCode(type) || (type.name ?? '')
+  return occupations.filter((occupation) =>
+    isBehaviorAnalysisPairingAllowed({
+      supervisorType,
+      supervisorOccupation: occupation.name,
+      superviseeOccupation: superviseeOccupationName,
+    }),
+  )
 }
 
 /**

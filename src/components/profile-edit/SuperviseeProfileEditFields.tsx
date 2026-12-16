@@ -38,10 +38,12 @@ import {
 import {
   filterPrecepteeOccupationOptions,
   filterSuperviseeOccupationOptions,
+  filterSupervisorOccupationsForSupervisee,
   getEligiblePreceptorOccupations,
   getEligibleSupervisorTypes,
   groupSuperviseeOccupationOptions,
   hasCompletedEligibilityFields,
+  isBehaviorAnalysisPairingAllowed,
   isMedicalDirectorType,
   NO_ELIGIBLE_SUPERVISION_TYPES_PLACEHOLDER,
   reconcileSelectedSupervisorType,
@@ -239,13 +241,44 @@ export function SuperviseeProfileEditFields({
   const supervisionOccupationOptions = useMemo<SelectOption[]>(() => {
     if (!typeOfSupervisorNeeded) return []
     const selectedType = supervisorTypesData.find((t) => t.name === typeOfSupervisorNeeded)
-    const all = selectedType?.occupations.map((o) => ({ label: o.name, value: o.name })) ?? []
+    if (!selectedType) return []
+    // Behavior analysis pairing: a BCaBA / RBT may only request a BCBA, and
+    // nobody else may.
+    const all = filterSupervisorOccupationsForSupervisee(
+      selectedType,
+      selectedType.occupations,
+      occupationName,
+    ).map((o) => ({ label: o.name, value: o.name }))
     if (!isPreceptee) return all
     const allowed = new Set(
       getEligiblePreceptorOccupations(occupationName).map((name) => name.toLowerCase()),
     )
     return all.filter((o) => allowed.has(o.label.toLowerCase()))
   }, [typeOfSupervisorNeeded, supervisorTypesData, isPreceptee, occupationName])
+
+  // A desired supervisor occupation the (changed) occupation may no longer
+  // request under the behavior analysis pairing — e.g. BCBA after switching
+  // away from BCaBA / RBT — is cleared. Other stored values are left alone.
+  useEffect(() => {
+    if (!eligibilityComplete || isPreceptee || !superviseeOccupation) return
+    const allowed = isBehaviorAnalysisPairingAllowed({
+      supervisorType: typeOfSupervisorNeeded,
+      supervisorOccupation: superviseeOccupation,
+      superviseeOccupation: occupationName,
+    })
+    if (!allowed) {
+      form.setValue('superviseeOccupation', '')
+      form.setValue('superviseeSpecialty', '')
+      form.clearErrors(['superviseeOccupation', 'superviseeSpecialty'])
+    }
+  }, [
+    eligibilityComplete,
+    isPreceptee,
+    superviseeOccupation,
+    typeOfSupervisorNeeded,
+    occupationName,
+    form,
+  ])
 
   const supervisionSpecialtyOptions = useMemo<SelectOption[]>(() => {
     if (!typeOfSupervisorNeeded || !superviseeOccupation) return []
