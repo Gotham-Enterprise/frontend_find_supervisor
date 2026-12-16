@@ -150,8 +150,8 @@ export function SuperviseeStepSupervisionNeeds({
 
   const supervisionOccupationOptions = useMemo<SelectOption[]>(() => {
     if (!selectedSupervisionType) return []
-    // Behavior analysis pairing: a BCaBA / RBT may only request a BCBA, and
-    // nobody else may.
+    // Occupation pairing: a BCaBA / RBT may only request a BCBA (and nobody
+    // else may), a psychology supervisee only a Psychologist.
     const all = filterSupervisorOccupationsForSupervisee(
       selectedSupervisionType,
       selectedSupervisionType.occupations,

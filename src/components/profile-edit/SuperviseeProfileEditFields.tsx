@@ -43,8 +43,8 @@ import {
   getEligibleSupervisorTypes,
   groupSuperviseeOccupationOptions,
   hasCompletedEligibilityFields,
-  isBehaviorAnalysisPairingAllowed,
   isMedicalDirectorType,
+  isOccupationPairingAllowed,
   NO_ELIGIBLE_SUPERVISION_TYPES_PLACEHOLDER,
   reconcileSelectedSupervisorType,
   SUPERVISION_TYPE_LOCKED_PLACEHOLDER,
@@ -242,8 +242,8 @@ export function SuperviseeProfileEditFields({
     if (!typeOfSupervisorNeeded) return []
     const selectedType = supervisorTypesData.find((t) => t.name === typeOfSupervisorNeeded)
     if (!selectedType) return []
-    // Behavior analysis pairing: a BCaBA / RBT may only request a BCBA, and
-    // nobody else may.
+    // Occupation pairing: a BCaBA / RBT may only request a BCBA (and nobody
+    // else may), a psychology supervisee only a Psychologist.
     const all = filterSupervisorOccupationsForSupervisee(
       selectedType,
       selectedType.occupations,
@@ -257,11 +257,11 @@ export function SuperviseeProfileEditFields({
   }, [typeOfSupervisorNeeded, supervisorTypesData, isPreceptee, occupationName])
 
   // A desired supervisor occupation the (changed) occupation may no longer
-  // request under the behavior analysis pairing — e.g. BCBA after switching
-  // away from BCaBA / RBT — is cleared. Other stored values are left alone.
+  // request under the occupation pairing — e.g. BCBA after switching away from
+  // BCaBA / RBT, or LCSW for a Psychologist Intern — is cleared. Other stored values are left alone.
   useEffect(() => {
     if (!eligibilityComplete || isPreceptee || !superviseeOccupation) return
-    const allowed = isBehaviorAnalysisPairingAllowed({
+    const allowed = isOccupationPairingAllowed({
       supervisorType: typeOfSupervisorNeeded,
       supervisorOccupation: superviseeOccupation,
       superviseeOccupation: occupationName,

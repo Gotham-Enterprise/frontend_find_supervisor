@@ -92,6 +92,20 @@ export const BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS = [
 ] as const
 
 /**
+ * Pre-licensed psychology occupations, supervised only by a Psychologist
+ * (product decision, 2026-12-15). One-way: a Psychologist may still supervise
+ * every other mental-health supervisee. Mirrors the backend.
+ */
+export const PSYCHOLOGIST_SUPERVISOR_OCCUPATION = 'Psychologist Supervisors'
+
+export const PSYCHOLOGY_SUPERVISEE_OCCUPATIONS = [
+  'Psychologist Intern',
+  'Psychologist Trainee',
+  'Provisionally Licensed Psychologist',
+  'Psychologist Associate',
+] as const
+
+/**
  * The only occupations a supervisee may sign up under (per product rules):
  * one entry per allowlisted associate/intern-level mental health credential,
  * plus Nurse Practitioners and Physician Assistants. Names must match the
@@ -125,10 +139,9 @@ export const SUPERVISEE_ALLOWED_OCCUPATIONS = [
   'Licensed Master Social Worker',
   'Licensed Graduate Social Worker',
   'Licensed Social Worker Associate Independent Clinical',
-  // Psychology
-  'Licensed Psychological Associate',
-  'Psychologist Intern',
-  // Behavior analysis — supervised by a BCBA only (isBehaviorAnalysisPairingAllowed)
+  // Psychology — supervised by a Psychologist only (isOccupationPairingAllowed)
+  ...PSYCHOLOGY_SUPERVISEE_OCCUPATIONS,
+  // Behavior analysis — supervised by a BCBA only (isOccupationPairingAllowed)
   ...BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS,
   // Healthcare — supervised by a Supervising/Collaborating Physician
   PHYSICIAN_ASSISTANT_OCCUPATION,
@@ -177,6 +190,31 @@ export function isBehaviorAnalysisSuperviseeOccupation(occupationName: string): 
   return BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS_NORMALIZED.has(normalize(occupationName))
 }
 
+const PSYCHOLOGY_SUPERVISEE_OCCUPATIONS_NORMALIZED = new Set<string>(
+  PSYCHOLOGY_SUPERVISEE_OCCUPATIONS.map((name) => normalize(name)),
+)
+
+/** Pre-licensed psychology occupation — supervised only by a Psychologist. */
+export function isPsychologySuperviseeOccupation(occupationName: string): boolean {
+  return PSYCHOLOGY_SUPERVISEE_OCCUPATIONS_NORMALIZED.has(normalize(occupationName))
+}
+
+/**
+ * The one Mental Health Counselors supervisor occupation a supervisee of this
+ * occupation must be matched with, or null when any of them will do.
+ */
+export function getRequiredMentalHealthSupervisorOccupation(
+  superviseeOccupation: string,
+): string | null {
+  if (isBehaviorAnalysisSuperviseeOccupation(superviseeOccupation)) {
+    return BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION
+  }
+  if (isPsychologySuperviseeOccupation(superviseeOccupation)) {
+    return PSYCHOLOGIST_SUPERVISOR_OCCUPATION
+  }
+  return null
+}
+
 /** The BCBA supervisor occupation (a Mental Health Counselors occupation). */
 export function isBehaviorAnalystSupervisorOccupation(occupationName: string): boolean {
   return normalize(occupationName) === normalize(BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION)
@@ -185,7 +223,8 @@ export function isBehaviorAnalystSupervisorOccupation(occupationName: string): b
 /**
  * Allowlisted occupations eligible for the Mental Health Counselors type
  * (everything except NP, PA and students) — the mental-health credentials plus
- * behavior analysis (BCaBA / RBT), which is further scoped to BCBA supervisors.
+ * behavior analysis (BCaBA / RBT). Psychology and behavior analysis are further
+ * scoped to one supervisor occupation by isOccupationPairingAllowed.
  */
 const MENTAL_HEALTH_OCCUPATIONS_NORMALIZED = new Set(
   SUPERVISEE_ALLOWED_OCCUPATIONS.filter(
@@ -361,11 +400,13 @@ export function isMentalHealthSupervisorTypeValue(
 /**
  * Occupation-level pairing inside the Mental Health Counselors type:
  *  - a BCBA supervisor pairs only with BCaBA / RBT supervisees;
- *  - a BCaBA / RBT pairs with no other Mental Health Counselors supervisor.
+ *  - a BCaBA / RBT pairs with no other Mental Health Counselors supervisor;
+ *  - a psychology supervisee pairs only with a Psychologist, who may still
+ *    supervise everyone else (one-way).
  * Other supervisor types (e.g. Medical Director) are not affected. The backend
  * enforces the same rule on search, recommendations and hires.
  */
-export function isBehaviorAnalysisPairingAllowed({
+export function isOccupationPairingAllowed({
   supervisorType,
   supervisorOccupation,
   superviseeOccupation,
@@ -374,22 +415,21 @@ export function isBehaviorAnalysisPairingAllowed({
   supervisorOccupation: string | null | undefined
   superviseeOccupation: string | null | undefined
 }): boolean {
-  const superviseeIsBehaviorAnalysis = isBehaviorAnalysisSuperviseeOccupation(
-    superviseeOccupation ?? '',
-  )
   if (isBehaviorAnalystSupervisorOccupation(supervisorOccupation ?? '')) {
-    return superviseeIsBehaviorAnalysis
+    return isBehaviorAnalysisSuperviseeOccupation(superviseeOccupation ?? '')
   }
-  if (superviseeIsBehaviorAnalysis && isMentalHealthSupervisorTypeValue(supervisorType)) {
-    return false
+  const required = getRequiredMentalHealthSupervisorOccupation(superviseeOccupation ?? '')
+  if (required && isMentalHealthSupervisorTypeValue(supervisorType)) {
+    return normalize(supervisorOccupation ?? '') === normalize(required)
   }
   return true
 }
 
 /**
  * Narrows a supervision type's supervisor occupations to the ones a supervisee
- * of `superviseeOccupationName` may request (behavior analysis pairing): a
- * BCaBA / RBT is left with the BCBA occupation, everyone else loses it.
+ * of `superviseeOccupationName` may request (occupation pairing): a BCaBA / RBT
+ * is left with the BCBA occupation and everyone else loses it; a psychology
+ * supervisee is left with the Psychologist occupation.
  */
 export function filterSupervisorOccupationsForSupervisee<T extends { name: string }>(
   type: { code?: string; name?: string },
@@ -398,7 +438,7 @@ export function filterSupervisorOccupationsForSupervisee<T extends { name: strin
 ): T[] {
   const supervisorType = resolveSupervisorTypeCode(type) || (type.name ?? '')
   return occupations.filter((occupation) =>
-    isBehaviorAnalysisPairingAllowed({
+    isOccupationPairingAllowed({
       supervisorType,
       supervisorOccupation: occupation.name,
       superviseeOccupation: superviseeOccupationName,

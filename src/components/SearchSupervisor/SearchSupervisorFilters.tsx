@@ -69,9 +69,10 @@ interface SearchSupervisorFiltersProps {
   allowedOccupations?: string[]
   /**
    * The signed-in supervisee's own occupation. Scopes the occupation /
-   * specialty / license options by the behavior analysis pairing (a BCaBA /
-   * RBT only searches BCBAs; nobody else sees the BCBA occupation) — the
-   * backend scopes results the same way.
+   * specialty / license options by the occupation pairing (a BCaBA / RBT only
+   * searches BCBAs, and nobody else sees the BCBA occupation; a psychology
+   * supervisee only searches Psychologists) — the backend scopes results the
+   * same way.
    */
   superviseeOccupationName?: string
 }
