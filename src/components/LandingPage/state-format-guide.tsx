@@ -91,7 +91,8 @@ export function StateFormatGuide() {
             <MapPinIcon className="size-8 text-primary" aria-hidden />
             <p className="max-w-md text-sm text-muted-foreground">
               Select a state to see its rules for Counselors, Social Workers, Marriage and Family
-              Therapists, Psychologists, Nurse Practitioners, and Physician Assistants.
+              Therapists, Psychologists, Nurse Practitioners, Physician Assistants, BCaBAs, and
+              RBTs.
             </p>
           </div>
         )}

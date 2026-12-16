@@ -13,6 +13,7 @@ describe('StateFormatGuide', () => {
       screen.getByRole('heading', { name: 'Check Supervision Rules in Your State' }),
     ).toBeInTheDocument()
     expect(screen.getByText(/Select a state to see its rules/)).toBeInTheDocument()
+    expect(screen.getByText(/Physician Assistants, BCaBAs, and RBTs\./)).toBeInTheDocument()
     expect(screen.queryByLabelText('Supervision format rules')).not.toBeInTheDocument()
   })
 })

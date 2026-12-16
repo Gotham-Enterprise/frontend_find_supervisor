@@ -14,11 +14,11 @@ export function HomePage() {
       <ScrollToHash />
       <HeroSection />
       <BrowseTeasers />
+      <StateFormatGuide />
       <WhySupervisionMatters />
       <HowItWorks />
       <KeyFeatures />
       <CtaBanner />
-      <StateFormatGuide />
       <FaqSection />
     </>
   )

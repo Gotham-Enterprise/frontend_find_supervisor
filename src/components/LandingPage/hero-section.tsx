@@ -16,8 +16,8 @@ export function HeroSection() {
               Find a Clinical <span className="text-primary">Supervisor</span>
             </h1>
             <p className="max-w-lg text-lg text-muted-foreground">
-              Connect with Licensed Mental Health Supervisors to Complete Your Supervision Hours to
-              Become Fully Licensed
+              Connect with Licensed Mental Health Therapist Supervisors and BCBAs to Complete Your
+              Supervision Hours to Become Fully Licensed
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/supervisors" className={buttonVariants({ size: 'lg' })}>
@@ -39,7 +39,7 @@ export function HeroSection() {
               </a>
             </div>
             <p className="text-sm text-muted-foreground">
-              Need a Medical Director for your med spa, clinic, or practice?{' '}
+              Need a Medical Director for your Med Spa, clinic, or practice?{' '}
               <Link href="/medical-directors" className="font-medium text-primary hover:underline">
                 Browse Medical Directors
               </Link>
