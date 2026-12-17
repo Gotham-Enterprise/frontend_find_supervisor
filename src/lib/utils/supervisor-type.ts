@@ -1,6 +1,8 @@
 /** Keep in sync with backend `utils/supervisor-type.js` and admin `supervisorSignupOptions.ts`. */
 import type { RefinementCtx } from 'zod'
 
+import { getLicenseTypeMeaning } from '@/lib/constants/license-type-meanings'
+
 export const PHYSICIAN_SUPERVISOR_TYPES = [
   'Collaborating Physician',
   'Supervising Physician',
@@ -98,7 +100,7 @@ type SupervisorTypeHierarchy = {
 export function getSupervisorCredentialSelectOptions(
   selectedType: SupervisorTypeHierarchy | undefined,
   selectedOccupation: SupervisorTypeHierarchyOccupation | undefined,
-): { label: string; value: string }[] {
+): { label: string; value: string; description?: string }[] {
   if (!selectedType) return []
 
   if (isPhysicianSupervisorType(selectedType.name)) {
@@ -107,10 +109,17 @@ export function getSupervisorCredentialSelectOptions(
       : selectedType.occupations.find((occupation) => occupation.degreeTypes?.length)?.degreeTypes
 
     if (source?.length) {
-      return source.map((item) => ({ label: item.name, value: item.name }))
+      return source.map((item) => ({
+        label: item.name,
+        value: item.name,
+        description: getLicenseTypeMeaning(item.name),
+      }))
     }
 
-    return [...physicianDegreeTypeSelectOptions]
+    return physicianDegreeTypeSelectOptions.map((option) => ({
+      ...option,
+      description: getLicenseTypeMeaning(option.value),
+    }))
   }
 
   if (!selectedOccupation) return []
@@ -118,6 +127,7 @@ export function getSupervisorCredentialSelectOptions(
   return (selectedOccupation.licenseTypes ?? []).map((item) => ({
     label: item.name,
     value: item.name,
+    description: getLicenseTypeMeaning(item.name),
   }))
 }
 

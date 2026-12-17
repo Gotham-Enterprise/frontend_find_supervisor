@@ -36,8 +36,10 @@ import {
   stateAbbreviationToDisplayName,
   stateAbbreviationToSlug,
   stateSlugToDisplayName,
+  SUPERVISOR_OCCUPATION_QUERY_MAP,
   SUPERVISOR_TYPE_QUERY_MAP,
   SUPERVISOR_TYPE_SLUGS,
+  supervisorTypeFilterLabel,
   TOP_STATE_SLUGS,
   US_STATES,
 } from '@/lib/seo/routes'
@@ -76,6 +78,8 @@ const TYPE_FILTER_PROFESSIONS: Record<string, ProfessionGroup[]> = {
   'mental-health-counselor': MENTAL_HEALTH_PROFESSIONS,
   'collaborating-physician': ['NP'],
   'supervising-physician': ['PA'],
+  // BCBA supervision follows BACB rules, not the state licensure formats.
+  'bcba-supervisor': [],
 }
 
 // ---------------------------------------------------------------------------
@@ -104,10 +108,14 @@ export default async function SupervisorsIndexPage({ searchParams }: PageProps) 
   // also canonicalize case so hasFilters/heading never react to junk values.
   const state = rawState && stateAbbreviationToSlug(rawState) ? rawState.toUpperCase() : undefined
   const type =
-    rawType && SUPERVISOR_TYPE_QUERY_MAP[rawType.toLowerCase()] ? rawType.toLowerCase() : undefined
+    rawType && supervisorTypeFilterLabel(rawType.toLowerCase()) ? rawType.toLowerCase() : undefined
+  // A type value that narrows to one occupation (BCBA supervisors).
+  const occupationFilter = type ? SUPERVISOR_OCCUPATION_QUERY_MAP[type] : undefined
   const format =
     rawFormat && FORMAT_PARAM_MAP[rawFormat.toLowerCase()] ? rawFormat.toLowerCase() : undefined
-  const supervisorTypeName = type ? SUPERVISOR_TYPE_QUERY_MAP[type] : ''
+  const supervisorTypeName = type
+    ? (occupationFilter?.supervisorType ?? SUPERVISOR_TYPE_QUERY_MAP[type])
+    : ''
   const supervisionFormat = format ? FORMAT_PARAM_MAP[format] : ''
 
   const hasFilters = Boolean(state || type || format || q)
@@ -116,6 +124,7 @@ export default async function SupervisorsIndexPage({ searchParams }: PageProps) 
   const { supervisors, meta } = await fetchPublicSupervisors({
     stateOfLicensure: state ?? undefined,
     supervisorType: supervisorTypeName || undefined,
+    supervisorOccupation: occupationFilter?.supervisorOccupation,
     supervisionFormat: supervisionFormat || undefined,
     keywords: q ?? undefined,
     searchMode: 'supervisors',
@@ -318,7 +327,7 @@ function buildFilteredHeading({
   type?: string
   format?: string
 }): string {
-  const typeLabel = type ? (SUPERVISOR_TYPE_QUERY_MAP[type] ?? null) : null
+  const typeLabel = supervisorTypeFilterLabel(type)
   const stateLabel = state ?? null
   const formatLabel = format
     ? format.charAt(0).toUpperCase() + format.slice(1).replace('-', '-')

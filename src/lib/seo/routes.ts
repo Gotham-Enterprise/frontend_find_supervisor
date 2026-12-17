@@ -312,6 +312,45 @@ export const SUPERVISOR_TYPE_QUERY_MAP: Record<string, string> = {
 }
 
 /**
+ * `/supervisors?type=` values that narrow to ONE occupation inside a
+ * supervisor type rather than a whole type. BCBA supervisors live under the
+ * Mental Health Counselors type (they only work with BCaBA / RBT supervisees),
+ * so they get their own entry in the public filter.
+ */
+export const SUPERVISOR_OCCUPATION_QUERY_MAP: Record<
+  string,
+  { label: string; supervisorType: string; supervisorOccupation: string }
+> = {
+  'bcba-supervisor': {
+    label: 'BCBA Supervisors',
+    supervisorType: 'Mental Health Counselors',
+    // Keep in sync with BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION (supervisee-eligibility.ts).
+    supervisorOccupation: 'Board Certified Behavior Analyst Supervisors',
+  },
+}
+
+/** Options of the public Supervisor type filter, in display order. */
+export const SUPERVISOR_TYPE_FILTER_OPTIONS: Array<{ label: string; value: string }> = [
+  {
+    label: SUPERVISOR_TYPE_QUERY_MAP['mental-health-counselor']!,
+    value: 'mental-health-counselor',
+  },
+  ...Object.entries(SUPERVISOR_OCCUPATION_QUERY_MAP).map(([value, { label }]) => ({
+    label,
+    value,
+  })),
+  ...Object.entries(SUPERVISOR_TYPE_QUERY_MAP)
+    .filter(([slug]) => slug !== 'mental-health-counselor')
+    .map(([slug, name]) => ({ label: name, value: slug })),
+]
+
+/** Display label of a public `type` filter value, or null when it is unknown. */
+export function supervisorTypeFilterLabel(type: string | undefined): string | null {
+  if (!type) return null
+  return SUPERVISOR_TYPE_QUERY_MAP[type] ?? SUPERVISOR_OCCUPATION_QUERY_MAP[type]?.label ?? null
+}
+
+/**
  * Legacy `/supervisors?type=medical-director` value. Medical Directors have
  * their own directory now, so this param permanently redirects there.
  */

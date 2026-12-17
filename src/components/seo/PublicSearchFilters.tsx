@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import {
   type PublicDirectoryPath,
-  SUPERVISOR_TYPE_QUERY_MAP,
+  SUPERVISOR_TYPE_FILTER_OPTIONS,
   SUPERVISORS_PATH,
   US_STATES,
 } from '@/lib/seo/routes'
@@ -23,10 +23,7 @@ const STATE_OPTIONS = Object.entries(US_STATES).map(([slug, abbr]) => ({
   value: abbr,
 }))
 
-const SUPERVISOR_TYPE_OPTIONS = Object.entries(SUPERVISOR_TYPE_QUERY_MAP).map(([slug, name]) => ({
-  label: name,
-  value: slug,
-}))
+const SUPERVISOR_TYPE_OPTIONS = SUPERVISOR_TYPE_FILTER_OPTIONS
 
 const FORMAT_OPTIONS = [
   { label: 'Virtual', value: 'virtual' },
