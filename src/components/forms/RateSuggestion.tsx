@@ -25,7 +25,7 @@ type RateSuggestionProps = {
   onApply: (suggestion: RateSuggestionData) => void
 }
 
-/** "Ask AI" helper under the fee fields, shared by supervisor signup and profile edit. */
+/** "Ask AI" helper under Fee Amount, shared by supervisor signup and profile edit. */
 export function RateSuggestion({
   input,
   currentFee,
@@ -64,24 +64,28 @@ export function RateSuggestion({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!isReady || isPending || disabled}
-          onClick={() => mutate(request)}
-        >
-          <Sparkles
-            className={isPending ? 'animate-pulse motion-reduce:animate-none' : undefined}
-          />
-          {isPending ? 'Generating…' : 'Ask AI for Rate Suggestion'}
-        </Button>
-        {!isReady && (
-          <p className="text-xs text-muted-foreground">
-            Fill in your occupation, city, state, and zipcode to use this.
-          </p>
-        )}
+      {/* Same two columns as the fee fields above, so the button sits right under
+          Fee Amount (the field it fills in); the result below uses the full width. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-2 sm:col-start-2">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={!isReady || isPending || disabled}
+            onClick={() => mutate(request)}
+          >
+            <Sparkles
+              className={isPending ? 'animate-pulse motion-reduce:animate-none' : undefined}
+            />
+            {isPending ? 'Generating…' : 'Ask AI for Rate Suggestion'}
+          </Button>
+          {!isReady && (
+            <p className="text-xs text-muted-foreground">
+              Fill in your occupation, city, state, and zipcode to use this.
+            </p>
+          )}
+        </div>
       </div>
 
       <div aria-live="polite">
