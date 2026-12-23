@@ -209,14 +209,6 @@ export function createEditSupervisorProfileSchema(profile: SupervisorProfileData
       })
     }
 
-    if (!physician && data.certification.length === 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['certification'],
-        message: 'Add at least one certification',
-      })
-    }
-
     if (requiresWeeklyHoursAvailable(data.supervisorType)) {
       const validRange = WEEKLY_HOURS_AVAILABLE_OPTIONS.some(
         (option) => option.value === data.weeklyHoursAvailable,

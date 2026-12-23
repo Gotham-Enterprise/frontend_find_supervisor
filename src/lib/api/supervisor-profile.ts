@@ -113,7 +113,9 @@ export async function updateSupervisorProfile(
     fd.append('supervisionFeeAmount', String(supervisionFeeAmount))
   }
 
+  // Optional: an empty value is sent when none are selected so the backend clears the list.
   if (certification) {
+    if (certification.length === 0) fd.append('certification', '')
     certification.forEach((c) => fd.append('certification', c))
   }
 

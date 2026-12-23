@@ -160,7 +160,7 @@ function RuleDetails({ row, showLabel }: { row: GuideRow; showLabel: boolean }) 
         </ul>
       )}
       <p className="text-sm text-muted-foreground">
-        {rule.board} ·{' '}
+        {rule.board} · Website:{' '}
         <a
           href={rule.sourceUrl}
           target="_blank"
@@ -257,7 +257,7 @@ export function SupervisionFormatGuide({
 
       <details className="group">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <span className="group-open:hidden">Details and sources</span>
+          <span className="group-open:hidden">Supervision Rules</span>
           <span className="hidden group-open:inline">Hide details</span>
           <ChevronDownIcon
             className="size-3.5 transition-transform group-open:rotate-180"

@@ -10,6 +10,21 @@ type CheckboxProps = Omit<React.ComponentProps<'button'>, 'onChange'> & {
   onCheckedChange?: (checked: boolean) => void
 }
 
+/**
+ * Box look shared with other checkbox visuals (e.g. TagInput options). The
+ * unchecked border is dark enough (≥ 3:1 on white) to read as a control. Border
+ * colors are important because the global `* { border-color }` rule in
+ * globals.css is unlayered and beats plain utilities.
+ */
+function checkboxBoxClasses(checked: boolean) {
+  return cn(
+    // `flex`, not `inline-flex`: an inline box's baseline moves when the check icon
+    // appears, which shifts the row height on every toggle.
+    'flex size-4.5 shrink-0 items-center justify-center rounded border-2 transition-colors',
+    checked ? 'border-primary! bg-primary text-white' : 'border-gray-500! bg-white',
+  )
+}
+
 function Checkbox({
   className,
   checked = false,
@@ -26,10 +41,11 @@ function Checkbox({
       onClick={() => !disabled && onCheckedChange?.(!checked)}
       data-slot="checkbox"
       className={cn(
-        'inline-flex size-4 shrink-0 items-center justify-center rounded border transition-colors outline-none',
-        'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1',
+        checkboxBoxClasses(checked),
+        'outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-1',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        checked ? 'border-primary bg-primary text-white' : 'border-[#d1d5db] bg-white',
+        !checked &&
+          'enabled:hover:border-primary! enabled:hover:bg-primary/10 aria-invalid:border-destructive!',
         className,
       )}
       {...props}
@@ -39,4 +55,4 @@ function Checkbox({
   )
 }
 
-export { Checkbox }
+export { Checkbox, checkboxBoxClasses }

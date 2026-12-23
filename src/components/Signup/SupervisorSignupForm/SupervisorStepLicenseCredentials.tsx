@@ -13,11 +13,11 @@ import { FormSelectField } from '@/components/ui/form-select-field'
 import { TagInput } from '@/components/ui/tag-input'
 import { UploadFile } from '@/components/ui/upload-file'
 import type { SelectOption, SupervisorTypeData } from '@/lib/api/options'
+import { resolveCertificationSelection } from '@/lib/utils/certifications'
 import {
   getSupervisorCredentialSelectOptions,
   isPhysicianSupervisorType,
   PHYSICIAN_CERTIFICATIONS_DISABLED_MESSAGE,
-  requiresSupervisorCertifications,
 } from '@/lib/utils/supervisor-type'
 
 /** Select does not allow `SelectItem value=""`; map to empty `specialtyId` in the form. */
@@ -55,8 +55,7 @@ export function SupervisorStepLicenseCredentials({
   const supervisorType = useWatch({ control, name: 'supervisorType' }) ?? ''
   const supervisorOccupationId = useWatch({ control, name: 'supervisorOccupationId' }) ?? ''
   const physicianSupervisorType = isPhysicianSupervisorType(supervisorType)
-  // Physicians: certifications not applicable; Preceptors: optional; others: required.
-  const certificationsRequired = requiresSupervisorCertifications(supervisorType)
+  // Certifications are optional for every type; not applicable to physicians.
   const certificationsDisabled = physicianSupervisorType || certificatesLoading || isSubmitting
 
   /** Options change with supervisor type/occupation, so per-entry license types reset. */
@@ -226,10 +225,7 @@ export function SupervisorStepLicenseCredentials({
         rules={supervisorFieldRules('certifications')}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>
-              Certifications
-              {certificationsRequired ? <span className="text-destructive"> *</span> : null}
-            </FormLabel>
+            <FormLabel>Certifications</FormLabel>
             <FormControl>
               <div
                 title={
@@ -237,10 +233,10 @@ export function SupervisorStepLicenseCredentials({
                 }
               >
                 <TagInput
-                  options={certificateOptions.sort((a, b) => a.label.localeCompare(b.label))}
+                  options={certificateOptions}
                   value={field.value ?? []}
                   onChange={(v) => {
-                    field.onChange(v)
+                    field.onChange(resolveCertificationSelection(field.value ?? [], v))
                     clearErrors(field.name)
                   }}
                   placeholder={

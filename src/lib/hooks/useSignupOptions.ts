@@ -9,6 +9,7 @@ import {
   type SupervisorTypeData,
 } from '@/lib/api/options'
 import { useOccupations } from '@/lib/hooks/useCategories'
+import { sortCertificationOptions } from '@/lib/utils/certifications'
 
 // Options rarely change — cache for 10 minutes
 const STALE_TIME = 10 * 60 * 1000
@@ -26,7 +27,7 @@ function useSignupOption(
 }
 
 export function useCertificateOptions() {
-  return useSignupOption('certificate')
+  return useSignupOption('certificate', sortCertificationOptions)
 }
 
 /** Alphabetical — the API returns these in age order, which reads as random in a long list. */
