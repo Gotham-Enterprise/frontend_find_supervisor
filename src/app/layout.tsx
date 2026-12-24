@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { Geist } from 'next/font/google'
 
 import { Providers } from '@/app/providers'
+import { CampaignVisitTracker } from '@/components/analytics/CampaignVisitTracker'
 import {
   GoogleTagManagerHead,
   GoogleTagManagerNoScript,
@@ -104,6 +105,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="antialiased">
         <GoogleTagManagerNoScript />
+        <CampaignVisitTracker />
         <Providers>{children}</Providers>
       </body>
     </html>
