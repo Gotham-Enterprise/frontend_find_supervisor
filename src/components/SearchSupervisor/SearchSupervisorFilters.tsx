@@ -27,7 +27,11 @@ import {
   useSupervisorTypesData,
 } from '@/lib/hooks'
 import { WEEKLY_HOURS_AVAILABLE_OPTIONS } from '@/lib/utils/profile-formatters'
-import { isMedicalDirectorType, isPreceptorType } from '@/lib/utils/supervisee-eligibility'
+import {
+  filterSupervisorOccupationsForSupervisee,
+  isMedicalDirectorType,
+  isPreceptorType,
+} from '@/lib/utils/supervisee-eligibility'
 
 import { ActiveFilterChips } from './ActiveFilterChips'
 import type { ChipOptions } from './helpers'
@@ -63,6 +67,14 @@ interface SearchSupervisorFiltersProps {
   supervisionNeeds?: string[] | null
   /** Preceptor page: disciplines the student's program may rotate with (occupation matrix). */
   allowedOccupations?: string[]
+  /**
+   * The signed-in supervisee's own occupation. Scopes the occupation /
+   * specialty / license options by the occupation pairing (a BCaBA / RBT only
+   * searches BCBAs, and nobody else sees the BCBA occupation; a psychology
+   * supervisee only searches Psychologists) — the backend scopes results the
+   * same way.
+   */
+  superviseeOccupationName?: string
 }
 
 function FilterLabel({ children }: { children: React.ReactNode }) {
@@ -85,6 +97,7 @@ export function SearchSupervisorFilters({
   mode = 'supervisors',
   supervisionNeeds,
   allowedOccupations,
+  superviseeOccupationName,
 }: SearchSupervisorFiltersProps) {
   const isMedicalDirectors = mode === 'medical-directors'
   const isPreceptors = mode === 'preceptors'
@@ -102,13 +115,20 @@ export function SearchSupervisorFilters({
   // Only the supervisor types this supervisee needs (the backend scopes results
   // the same way), so e.g. a PA never sees counselor or NP occupations. The
   // Preceptor page is scoped to the Preceptor type alone.
-  const searchableTypes = useMemo(
-    () =>
-      isPreceptors
-        ? supervisorTypesData.filter((type) => isPreceptorType(type))
-        : getSearchableSupervisorTypes(supervisorTypesData, supervisionNeeds),
-    [isPreceptors, supervisorTypesData, supervisionNeeds],
-  )
+  const searchableTypes = useMemo(() => {
+    const types = isPreceptors
+      ? supervisorTypesData.filter((type) => isPreceptorType(type))
+      : getSearchableSupervisorTypes(supervisorTypesData, supervisionNeeds)
+    if (!superviseeOccupationName) return types
+    return types.map((type) => ({
+      ...type,
+      occupations: filterSupervisorOccupationsForSupervisee(
+        type,
+        type.occupations,
+        superviseeOccupationName,
+      ),
+    }))
+  }, [isPreceptors, supervisorTypesData, supervisionNeeds, superviseeOccupationName])
 
   // Occupation options — union of occupations across the searchable types,
   // narrowed to the student's eligible disciplines on the Preceptor page.

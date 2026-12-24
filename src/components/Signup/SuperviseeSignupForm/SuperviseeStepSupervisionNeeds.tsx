@@ -31,6 +31,7 @@ import {
   SUPERVISION_HOURS_NEEDED_REQUIRED_MESSAGE,
 } from '@/lib/utils/profile-formatters'
 import {
+  filterSupervisorOccupationsForSupervisee,
   getEligiblePreceptorOccupations,
   getEligibleSupervisorTypes,
   groupSuperviseeOccupationOptions,
@@ -148,12 +149,18 @@ export function SuperviseeStepSupervisionNeeds({
   )
 
   const supervisionOccupationOptions = useMemo<SelectOption[]>(() => {
-    const all =
-      selectedSupervisionType?.occupations.map((o) => ({ label: o.name, value: o.name })) ?? []
+    if (!selectedSupervisionType) return []
+    // Occupation pairing: a BCaBA / RBT may only request a BCBA (and nobody
+    // else may), a psychology supervisee only a Psychologist.
+    const all = filterSupervisorOccupationsForSupervisee(
+      selectedSupervisionType,
+      selectedSupervisionType.occupations,
+      occupationName,
+    ).map((o) => ({ label: o.name, value: o.name }))
     if (!isPreceptee) return all
     const allowed = new Set(eligiblePreceptorOccupations.map((name) => name.toLowerCase()))
     return all.filter((o) => allowed.has(o.label.toLowerCase()))
-  }, [selectedSupervisionType, isPreceptee, eligiblePreceptorOccupations])
+  }, [selectedSupervisionType, isPreceptee, eligiblePreceptorOccupations, occupationName])
 
   const supervisionSpecialtyOptions = useMemo<SelectOption[]>(() => {
     if (!supervisorOccupationId) return []
@@ -218,6 +225,27 @@ export function SuperviseeStepSupervisionNeeds({
       clearErrors(['supervisorOccupationId', 'supervisorSpecialtyId'])
     }
   }, [isPreceptee, supervisorOccupationId, eligiblePreceptorOccupations, setValue, clearErrors])
+
+  // Likewise a desired supervisor occupation the (changed) occupation may no
+  // longer request — e.g. BCBA after switching away from BCaBA / RBT.
+  useEffect(() => {
+    if (isPreceptee || !supervisorOccupationId || !selectedSupervisionType) return
+    const stillAllowed = supervisionOccupationOptions.some(
+      (option) => option.value === supervisorOccupationId,
+    )
+    if (!stillAllowed) {
+      setValue('supervisorOccupationId', '')
+      setValue('supervisorSpecialtyId', '')
+      clearErrors(['supervisorOccupationId', 'supervisorSpecialtyId'])
+    }
+  }, [
+    isPreceptee,
+    supervisorOccupationId,
+    selectedSupervisionType,
+    supervisionOccupationOptions,
+    setValue,
+    clearErrors,
+  ])
 
   // Hidden supervision-only fields must not keep stale errors once the signup
   // becomes MD-only.
