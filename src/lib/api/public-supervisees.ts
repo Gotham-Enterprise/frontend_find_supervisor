@@ -11,7 +11,23 @@
  * contains contact details, so they can be rendered for guests as-is.
  */
 
+import {
+  BROWSE_PRECEPTEES_PATH,
+  BROWSE_SUPERVISEES_PATH,
+  profileStateSlug,
+  type PublicSuperviseeDirectoryPath,
+} from '@/lib/seo/routes'
+import { PRECEPTOR_TYPE_NAME } from '@/lib/utils/supervisee-eligibility'
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:5000/api'
+
+/**
+ * Which public supervisee directory a search is scoped to:
+ *  - "supervisee": licensed / pre-licensed professionals (/browse-supervisees)
+ *  - "preceptee": students who need a Preceptor (/browse-preceptees)
+ * Omitted → the backend returns the mixed (legacy) listing.
+ */
+export type PublicSuperviseeNeedType = 'supervisee' | 'preceptee'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -51,6 +67,20 @@ export interface PublicSuperviseeSummary {
   /** Whole dollars (not cents). */
   budgetRangeStart: number | null
   budgetRangeEnd: number | null
+  /**
+   * The supervisor/preceptor occupation they want. For students this is the
+   * preceptor profession their program allows (e.g. "Dentist"). Empty when unset
+   * or on older backends.
+   */
+  preferredSupervisorOccupation: string
+  /** Preceptee (student) details — empty/null for licensed supervisees. */
+  schoolName: string
+  degreeProgram: string
+  /** ISO date; null when unset. */
+  expectedGraduation: string | null
+  clinicalHoursRequired: number | null
+  rotationStartDate: string | null
+  rotationEndDate: string | null
 }
 
 /** Full public profile — the card fields plus the untruncated text and extra details. */
@@ -125,7 +155,61 @@ function parseRow(row: Record<string, unknown>): PublicSuperviseeSummary {
     budgetRangeType: String(row.budgetRangeType ?? ''),
     budgetRangeStart: row.budgetRangeStart == null ? null : Number(row.budgetRangeStart),
     budgetRangeEnd: row.budgetRangeEnd == null ? null : Number(row.budgetRangeEnd),
+    preferredSupervisorOccupation: str(row.preferredSupervisorOccupation),
+    schoolName: str(row.schoolName),
+    degreeProgram: str(row.degreeProgram),
+    expectedGraduation: str(row.expectedGraduation) || null,
+    clinicalHoursRequired: numOrNull(row.clinicalHoursRequired),
+    rotationStartDate: str(row.rotationStartDate) || null,
+    rotationEndDate: str(row.rotationEndDate) || null,
   }
+}
+
+// ---------------------------------------------------------------------------
+// Directory helpers
+// ---------------------------------------------------------------------------
+
+/** A student: their supervision needs include a Preceptor. */
+export function isPublicPreceptee(supervisee: { typeOfSupervisorNeeded: string[] }): boolean {
+  return supervisee.typeOfSupervisorNeeded.some(
+    (name) => String(name).trim().toLowerCase() === PRECEPTOR_TYPE_NAME.toLowerCase(),
+  )
+}
+
+/** The directory a supervisee is listed in: students → /browse-preceptees. */
+export function publicSuperviseeDirectoryFor(supervisee: {
+  typeOfSupervisorNeeded: string[]
+}): PublicSuperviseeDirectoryPath {
+  return isPublicPreceptee(supervisee) ? BROWSE_PRECEPTEES_PATH : BROWSE_SUPERVISEES_PATH
+}
+
+/** The needType a directory sends to the search endpoint. */
+export function needTypeForDirectory(
+  directory: PublicSuperviseeDirectoryPath,
+): PublicSuperviseeNeedType {
+  return directory === BROWSE_PRECEPTEES_PATH ? 'preceptee' : 'supervisee'
+}
+
+/**
+ * Canonical public profile path: /[directory]/[stateSlug]/[id], or null when no
+ * state slug can be derived (supervisee profiles have no /profile/[id] resolver).
+ * The directory follows the supervisee (students under /browse-preceptees).
+ */
+export function publicSuperviseeProfilePath(
+  supervisee: {
+    id: string
+    state: string
+    stateOfLicensure: string[]
+    licensureState?: string
+    typeOfSupervisorNeeded: string[]
+  },
+  stateSlug?: string,
+): string | null {
+  const resolvedStateSlug =
+    stateSlug ??
+    profileStateSlug(supervisee.state, supervisee.stateOfLicensure, supervisee.licensureState)
+  if (!resolvedStateSlug) return null
+  return `${publicSuperviseeDirectoryFor(supervisee)}/${resolvedStateSlug}/${supervisee.id}`
 }
 
 function str(value: unknown): string {
@@ -177,6 +261,8 @@ export type PublicSuperviseeSearchParams = {
   specialty?: string
   /** Free-text keyword search (city, occupation, specialty, title, bio). */
   keywords?: string
+  /** Directory scope; omitted returns students and supervisees mixed. */
+  needType?: PublicSuperviseeNeedType
   page?: number
   limit?: number
 }
@@ -208,6 +294,7 @@ export async function fetchPublicSupervisees(
     if (params.occupation) query.set('occupation', params.occupation)
     if (params.specialty) query.set('specialty', params.specialty)
     if (params.keywords?.trim()) query.set('keywords', params.keywords.trim())
+    if (params.needType) query.set('needType', params.needType)
     query.set('page', String(params.page ?? 1))
     query.set('limit', String(params.limit ?? 12))
 

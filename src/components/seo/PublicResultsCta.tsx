@@ -37,6 +37,19 @@ const COPY = {
       'New Preceptors join regularly. Create a free student account to get matched and message them directly.',
     emptyCta: 'Create Free Student Account',
   },
+  preceptee: {
+    noun: 'Preceptee',
+    signupHref: '/signup?type=preceptor',
+    // Preceptors browse students at the same route (sidebar label "Browse Preceptees").
+    loginHref: '/login?redirect=/find-supervisees',
+    moreBody: (total: number) =>
+      `Sign up to browse all ${total} matching Preceptees, see best matches for your profession, and send connection requests.`,
+    moreCta: 'Sign up to see all results',
+    emptyHeading: 'Looking for more Preceptees?',
+    emptyBody:
+      'New students join regularly. Create a Preceptor account to get matched and message them directly.',
+    emptyCta: 'Create Preceptor Account',
+  },
   supervisee: {
     noun: 'Supervisee',
     signupHref: '/signup?type=supervisor',

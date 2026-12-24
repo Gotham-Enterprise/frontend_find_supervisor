@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
           '/preceptors',
           '/preceptors/',
           '/browse-supervisees',
+          '/browse-preceptees',
           '/contact',
           '/contact-us',
         ],

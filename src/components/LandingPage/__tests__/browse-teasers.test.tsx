@@ -1,13 +1,18 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { PublicSuperviseeSearchResult } from '@/lib/api/public-supervisees'
+import type * as PublicSuperviseesApi from '@/lib/api/public-supervisees'
 import type { PublicSupervisorSearchResult } from '@/lib/api/public-supervisors'
 
 import { assertPublicDataAvailable, BrowseTeasers } from '../browse-teasers'
 
 vi.mock('@/lib/api/public-supervisors', () => ({ fetchPublicSupervisors: vi.fn() }))
-vi.mock('@/lib/api/public-supervisees', () => ({ fetchPublicSupervisees: vi.fn() }))
+// Keep the directory helpers (SuperviseeCard uses them for its profile link);
+// only the network call is mocked.
+vi.mock('@/lib/api/public-supervisees', async (importOriginal) => ({
+  ...(await importOriginal<typeof PublicSuperviseesApi>()),
+  fetchPublicSupervisees: vi.fn(),
+}))
 
 const { fetchPublicSupervisors } = await import('@/lib/api/public-supervisors')
 const { fetchPublicSupervisees } = await import('@/lib/api/public-supervisees')
@@ -21,10 +26,41 @@ function supervisorResult(
 }
 
 function superviseeResult(
-  overrides: Partial<PublicSuperviseeSearchResult> = {},
-): PublicSuperviseeSearchResult {
+  overrides: Partial<PublicSuperviseesApi.PublicSuperviseeSearchResult> = {},
+): PublicSuperviseesApi.PublicSuperviseeSearchResult {
   return { ok: true, supervisees: [], meta, ...overrides }
 }
+
+const superviseeRow = {
+  id: 'sup-1',
+  fullName: 'Jane D',
+  location: 'Austin, TX',
+  city: 'Austin',
+  state: 'TX',
+  profilePhotoUrl: '',
+  occupation: 'Counselor',
+  specialty: '',
+  title: '',
+  preferredFormat: 'VIRTUAL',
+  howSoonLooking: '',
+  typeOfSupervisorNeeded: [],
+  stateOfLicensure: ['TX'],
+  idealSupervisor: '',
+  budgetRangeType: '',
+  budgetRangeStart: 0,
+  budgetRangeEnd: 0,
+} as unknown as PublicSuperviseesApi.PublicSuperviseeSearchResult['supervisees'][number]
+
+const precepteeRow = {
+  ...superviseeRow,
+  id: 'stu-1',
+  fullName: 'Dee D',
+  occupation: 'Dental Hygiene Student',
+  typeOfSupervisorNeeded: ['Preceptor'],
+  preferredSupervisorOccupation: 'Dentist',
+  schoolName: 'UT Health',
+  degreeProgram: 'BS Dental Hygiene',
+} as unknown as PublicSuperviseesApi.PublicSuperviseeSearchResult['supervisees'][number]
 
 afterEach(() => {
   vi.clearAllMocks()
@@ -65,31 +101,10 @@ describe('BrowseTeasers', () => {
 
   it('hides only the blocks with no rows and shows the rest', async () => {
     vi.mocked(fetchPublicSupervisors).mockResolvedValue(supervisorResult())
-    vi.mocked(fetchPublicSupervisees).mockResolvedValue(
-      superviseeResult({
-        supervisees: [
-          {
-            id: 'sup-1',
-            fullName: 'Jane D',
-            location: 'Austin, TX',
-            city: 'Austin',
-            state: 'TX',
-            profilePhotoUrl: '',
-            occupation: 'Counselor',
-            specialty: '',
-            title: '',
-            preferredFormat: 'VIRTUAL',
-            howSoonLooking: '',
-            typeOfSupervisorNeeded: [],
-            stateOfLicensure: ['TX'],
-            idealSupervisor: '',
-            budgetRangeType: '',
-            budgetRangeStart: 0,
-            budgetRangeEnd: 0,
-          } as unknown as PublicSuperviseeSearchResult['supervisees'][number],
-        ],
-      }),
-    )
+    // Calls are issued in order: supervisees (needType=supervisee), then preceptees.
+    vi.mocked(fetchPublicSupervisees)
+      .mockResolvedValueOnce(superviseeResult({ supervisees: [superviseeRow] }))
+      .mockResolvedValueOnce(superviseeResult())
 
     render(await BrowseTeasers())
 
@@ -97,6 +112,35 @@ describe('BrowseTeasers', () => {
       screen.getByRole('heading', { name: 'Supervisees Looking for Supervision' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Featured Supervisors' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Preceptees Looking for a Rotation' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('fetches supervisees and preceptees as separate directories', async () => {
+    vi.mocked(fetchPublicSupervisors).mockResolvedValue(supervisorResult())
+    vi.mocked(fetchPublicSupervisees)
+      .mockResolvedValueOnce(superviseeResult())
+      .mockResolvedValueOnce(superviseeResult({ supervisees: [precepteeRow] }))
+
+    render(await BrowseTeasers())
+
+    const needTypes = vi
+      .mocked(fetchPublicSupervisees)
+      .mock.calls.map(([params]) => params?.needType)
+    expect(needTypes).toEqual(['supervisee', 'preceptee'])
+    expect(
+      screen.getByRole('heading', { name: 'Preceptees Looking for a Rotation' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'See More Preceptees' })).toHaveAttribute(
+      'href',
+      '/browse-preceptees',
+    )
+    // The student card links into the preceptee directory.
+    expect(screen.getByRole('link', { name: 'View Profile' })).toHaveAttribute(
+      'href',
+      '/browse-preceptees/texas/stu-1',
+    )
   })
 
   it('throws in production when any public API call failed', async () => {

@@ -23,7 +23,10 @@ export interface PublicTopStates {
   medicalDirectors: TopStateEntry[]
   /** Primary Preceptors (absent on older backends → []). */
   preceptors: TopStateEntry[]
+  /** Licensed supervisees (students excluded on newer backends). */
   supervisees: TopStateEntry[]
+  /** Students who need a Preceptor (absent on older backends → []). */
+  preceptees: TopStateEntry[]
 }
 
 const EMPTY_TOP_STATES: PublicTopStates = {
@@ -31,6 +34,7 @@ const EMPTY_TOP_STATES: PublicTopStates = {
   medicalDirectors: [],
   preceptors: [],
   supervisees: [],
+  preceptees: [],
 }
 
 function parseEntries(raw: unknown): TopStateEntry[] {
@@ -45,7 +49,7 @@ function parseEntries(raw: unknown): TopStateEntry[] {
 
 /**
  * Fetches the states with the most publicly visible Supervisors, Medical
- * Directors, and Supervisees. Returns empty lists on any error — never throws.
+ * Directors, Preceptors, Supervisees, and Preceptees. Returns empty lists on any error — never throws.
  */
 export async function fetchPublicTopStates(limit = 4): Promise<PublicTopStates> {
   try {
@@ -66,6 +70,7 @@ export async function fetchPublicTopStates(limit = 4): Promise<PublicTopStates> 
         medicalDirectors?: unknown
         preceptors?: unknown
         supervisees?: unknown
+        preceptees?: unknown
       }
     }
 
@@ -74,6 +79,7 @@ export async function fetchPublicTopStates(limit = 4): Promise<PublicTopStates> 
       medicalDirectors: parseEntries(json.data?.medicalDirectors),
       preceptors: parseEntries(json.data?.preceptors),
       supervisees: parseEntries(json.data?.supervisees),
+      preceptees: parseEntries(json.data?.preceptees),
     }
   } catch (err) {
     console.error('[public-top-states] fetchPublicTopStates error:', err)
