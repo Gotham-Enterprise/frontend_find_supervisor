@@ -187,3 +187,62 @@ body {
     scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
   }
 }
+
+/* AI loading state (RateSuggestionLoader): turning gradient border, shimmering text and bars. */
+@property --ai-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes ai-spin {
+  to {
+    --ai-angle: 360deg;
+  }
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.ai-glow-border {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    conic-gradient(
+        from var(--ai-angle),
+        color-mix(in oklab, var(--primary) 15%, var(--card)),
+        var(--primary),
+        #2dd4bf,
+        color-mix(in oklab, var(--primary) 15%, var(--card)) 60%
+      )
+      border-box;
+  box-shadow: 0 0 24px -8px color-mix(in oklab, var(--primary) 45%, transparent);
+  animation: ai-spin 2.5s linear infinite;
+}
+.ai-shimmer-text {
+  color: transparent;
+  background: linear-gradient(90deg, var(--primary) 35%, #5eead4 50%, var(--primary) 65%) 0 0 / 200%
+    100%;
+  background-clip: text;
+  animation: ai-shimmer 2s linear infinite;
+}
+.ai-shimmer-bar {
+  background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--primary) 8%, transparent) 35%,
+      color-mix(in oklab, var(--primary) 22%, transparent) 50%,
+      color-mix(in oklab, var(--primary) 8%, transparent) 65%
+    )
+    0 0 / 200% 100%;
+  animation: ai-shimmer 2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-glow-border,
+  .ai-shimmer-text,
+  .ai-shimmer-bar {
+    animation: none;
+  }
+}

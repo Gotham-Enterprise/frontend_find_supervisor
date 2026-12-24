@@ -94,6 +94,7 @@ export {
   useSuperviseePayments,
   useSuperviseeWeekSummary,
 } from './usePayouts'
+export { useRateSuggestion } from './useRateSuggestion'
 export { recommendedSupervisorKeys, useRecommendedSupervisors } from './useRecommendedSupervisors'
 export { useResendVerificationEmail } from './useResendVerificationEmail'
 export {

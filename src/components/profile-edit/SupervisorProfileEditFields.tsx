@@ -6,6 +6,7 @@ import { useWatch } from 'react-hook-form'
 
 import { IdentityPreferenceFields } from '@/components/forms/IdentityPreferenceFields'
 import { LicenseEntriesField } from '@/components/forms/LicenseEntriesField'
+import { RateSuggestion } from '@/components/forms/RateSuggestion'
 import { ProfilePhotoField } from '@/components/profile-photo/ProfilePhotoField'
 import {
   OFFERING_SUPERVISOR_TYPE_NAMES,
@@ -123,6 +124,11 @@ export function SupervisorProfileEditFields({
   const supervisorTypeWatch = useWatch({ control: form.control, name: 'supervisorType' }) ?? ''
   const supervisorOccupationWatch =
     useWatch({ control: form.control, name: 'supervisorOccupation' }) ?? ''
+  const [specialtyWatch = '', yearsOfExperienceWatch = '', cityWatch = '', zipcodeWatch = ''] =
+    useWatch({
+      control: form.control,
+      name: ['supervisorSpecialty', 'yearsOfExperience', 'city', 'zipcode'],
+    })
   const offerSupervisingPhysician =
     useWatch({ control: form.control, name: 'offerSupervisingPhysician' }) ?? false
   const offerCollaboratingPhysician =
@@ -225,6 +231,10 @@ export function SupervisorProfileEditFields({
     (allowedFeeTypes as string[]).includes(o.value),
   )
   const supervisionFeeTypeWatch = useWatch({ control: form.control, name: 'supervisionFeeType' })
+  const supervisionFeeAmountWatch = useWatch({
+    control: form.control,
+    name: 'supervisionFeeAmount',
+  })
   useEffect(() => {
     if (
       supervisionFeeTypeWatch &&
@@ -772,6 +782,26 @@ export function SupervisorProfileEditFields({
             isSubmitting={isSubmitting}
           />
         </div>
+        <RateSuggestion
+          input={{
+            supervisorType: supervisorTypeWatch,
+            occupation: supervisorOccupationWatch,
+            specialty: specialtyWatch,
+            yearsOfExperience: yearsOfExperienceWatch,
+            city: cityWatch,
+            state: stateWatch,
+            zipcode: zipcodeWatch,
+          }}
+          currentFee={{ amount: supervisionFeeAmountWatch, feeType: supervisionFeeTypeWatch }}
+          disabled={isSubmitting}
+          onApply={({ suggestedRate, feeType }) => {
+            // Also switches a legacy monthly profile to Hourly, so an hourly
+            // suggestion is never saved as a monthly fee.
+            form.setValue('supervisionFeeType', feeType, { shouldDirty: true })
+            form.setValue('supervisionFeeAmount', suggestedRate, { shouldDirty: true })
+            form.clearErrors(['supervisionFeeType', 'supervisionFeeAmount'])
+          }}
+        />
         {showLegacyMonthlyHint && (
           <p className="-mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
             Monthly fees aren&apos;t billed through Find a Supervisor. Switch to Hourly and enter

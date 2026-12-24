@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useFormContext, useWatch } from 'react-hook-form'
 
+import { RateSuggestion } from '@/components/forms/RateSuggestion'
 import { FormatSelector } from '@/components/Signup/FormatSelector'
 import { FormSection } from '@/components/Signup/FormSection'
 import {
@@ -65,6 +66,25 @@ export function SupervisorStepPracticeDetails({
   const describeYourselfValue = useWatch({ control, name: 'describeYourself' }) ?? ''
   const supervisorTypeValue = useWatch({ control, name: 'supervisorType' }) ?? ''
   const supervisionFeeTypeValue = useWatch({ control, name: 'supervisionFeeType' })
+  const supervisionFeeAmountValue = useWatch({ control, name: 'supervisionFeeAmount' })
+  const [
+    occupationValue = '',
+    specialtyValue = '',
+    yearsOfExperienceValue = '',
+    cityValue = '',
+    stateValue = '',
+    zipcodeValue = '',
+  ] = useWatch({
+    control,
+    name: [
+      'supervisorOccupationId',
+      'supervisorSpecialtyId',
+      'yearsOfExperience',
+      'city',
+      'state',
+      'zipcode',
+    ],
+  })
   const offerSupervisingPhysician =
     useWatch({ control, name: 'offerSupervisingPhysician' }) ?? false
   const offerCollaboratingPhysician =
@@ -236,6 +256,24 @@ export function SupervisorStepPracticeDetails({
             required
           />
         </div>
+        <RateSuggestion
+          input={{
+            supervisorType: supervisorTypeValue,
+            occupation: occupationValue,
+            specialty: specialtyValue,
+            yearsOfExperience: yearsOfExperienceValue,
+            city: cityValue,
+            state: stateValue,
+            zipcode: zipcodeValue,
+          }}
+          currentFee={{ amount: supervisionFeeAmountValue, feeType: supervisionFeeTypeValue }}
+          disabled={isSubmitting}
+          onApply={({ suggestedRate, feeType }) => {
+            setValue('supervisionFeeType', feeType, { shouldDirty: true })
+            setValue('supervisionFeeAmount', suggestedRate, { shouldDirty: true })
+            clearErrors(['supervisionFeeType', 'supervisionFeeAmount'])
+          }}
+        />
 
         <FormField
           control={control}
