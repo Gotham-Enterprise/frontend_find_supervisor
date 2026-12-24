@@ -33,7 +33,7 @@ export function assertPublicDataAvailable(
 /**
  * Homepage teaser sections (async server component): a small sample of the
  * publicly browsable Supervisors, Medical Directors, and Supervisees with
- * "See More" links into the full browse pages. A block hides itself when the
+ * "Search …" links into the full browse pages. A block hides itself when the
  * API answered with zero rows, so the homepage never shows an empty grid.
  *
  * The homepage is prerendered (ISR, 1h). If the API call itself fails we must
@@ -81,7 +81,7 @@ export async function BrowseTeasers() {
                 href="/supervisors"
                 className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent"
               >
-                See More Supervisors
+                Search Supervisors
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -107,7 +107,7 @@ export async function BrowseTeasers() {
                 href="/medical-directors"
                 className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent"
               >
-                See More Medical Directors
+                Search Medical Directors
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -133,7 +133,7 @@ export async function BrowseTeasers() {
                 href="/browse-supervisees"
                 className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-input bg-background px-6 text-sm font-medium transition-colors hover:bg-accent"
               >
-                See More Supervisees
+                Search Supervisees
               </Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -47,6 +47,7 @@ import {
 } from '@/lib/hooks'
 import { mergeSupervisorProfileDisplayName } from '@/lib/profile/supervisor-profile-display'
 import { cn } from '@/lib/utils'
+import { getDisplayCertifications } from '@/lib/utils/certifications'
 import { getOwnIdentitySummary } from '@/lib/utils/identity-display'
 import {
   formatNameWithCredentials,
@@ -860,7 +861,10 @@ function ProfilePreview({
   const metaLine = location || fmt ? `${location}${location && fmt ? ' · ' : ''}${fmt}` : undefined
 
   const tags = useMemo(() => {
-    const certLabels = resolveOptionLabels(profile.certification ?? [], certificationOptions)
+    const certLabels = resolveOptionLabels(
+      getDisplayCertifications(profile.certification),
+      certificationOptions,
+    )
     const popLabels = resolveOptionLabels(profile.patientPopulation ?? [], patientPopulationOptions)
     // Occupation/specialty come from the supervisor PROFILE (hierarchy strings) —
     // the account-level user.occupation/specialty relations are jobseeker-side

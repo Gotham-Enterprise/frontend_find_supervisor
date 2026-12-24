@@ -1,9 +1,10 @@
 'use client'
 
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { SlidersHorizontal, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
 
+import { PublicSearchInput } from '@/components/seo/PublicSearchInput'
 import {
   type PublicDirectoryPath,
   SUPERVISOR_TYPE_QUERY_MAP,
@@ -171,20 +172,12 @@ export function PublicSearchFilters({
         >
           {/* Keyword input + mobile filters toggle */}
           <div className="flex flex-1 gap-2">
-            <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => handleQChange(e.target.value)}
-                placeholder="Search by name, specialty…"
-                aria-label={`Search ${noun} by name or specialty`}
-                className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-              />
-            </div>
+            <PublicSearchInput
+              value={q}
+              onChange={handleQChange}
+              placeholder="Search by name, specialty…"
+              label={`Search ${noun} by name or specialty`}
+            />
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((open) => !open)}

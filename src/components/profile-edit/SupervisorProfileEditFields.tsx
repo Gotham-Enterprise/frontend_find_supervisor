@@ -41,6 +41,7 @@ import {
   useStatesOptions,
   useSupervisorTypesData,
 } from '@/lib/hooks'
+import { resolveCertificationSelection } from '@/lib/utils/certifications'
 import {
   requiresWeeklyHoursAvailable,
   WEEKLY_HOURS_AVAILABLE_OPTIONS,
@@ -552,10 +553,7 @@ export function SupervisorProfileEditFields({
             name="certification"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>
-                  Certifications
-                  {!physicianSupervisorType ? <span className="text-destructive"> *</span> : null}
-                </FormLabel>
+                <FormLabel>Certifications</FormLabel>
                 <FormControl>
                   <div
                     title={
@@ -567,7 +565,9 @@ export function SupervisorProfileEditFields({
                     <TagInput
                       options={certificationOptions}
                       value={field.value ?? []}
-                      onChange={field.onChange}
+                      onChange={(v) =>
+                        field.onChange(resolveCertificationSelection(field.value ?? [], v))
+                      }
                       placeholder={
                         physicianSupervisorType
                           ? 'Not applicable for this supervisor type'

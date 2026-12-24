@@ -15,11 +15,7 @@ import {
   requiresWeeklyHoursAvailable,
   WEEKLY_HOURS_AVAILABLE_REQUIRED_MESSAGE,
 } from '@/lib/utils/profile-formatters'
-import {
-  isPhysicianSupervisorType,
-  isValidPhysicianDegreeType,
-  requiresSupervisorCertifications,
-} from '@/lib/utils/supervisor-type'
+import { isPhysicianSupervisorType, isValidPhysicianDegreeType } from '@/lib/utils/supervisor-type'
 
 /**
  * Per-field `rules` for Controller so RHF validates after touch (`mode: 'onTouched'`) and
@@ -35,15 +31,6 @@ export function supervisorFieldRules<N extends keyof SupervisorFormValues>(name:
         if (!isPhysicianSupervisorType(supervisorType)) return true
         if (!String(value ?? '').trim()) return 'Degree type is required'
         if (!isValidPhysicianDegreeType(String(value))) return 'Degree type must be MD or DO'
-        return true
-      }
-
-      if (name === 'certifications') {
-        // Physicians: not applicable; Preceptors: optional.
-        if (!requiresSupervisorCertifications(supervisorType)) return true
-        if (!Array.isArray(value) || value.length === 0) {
-          return 'Add at least one certification'
-        }
         return true
       }
 
