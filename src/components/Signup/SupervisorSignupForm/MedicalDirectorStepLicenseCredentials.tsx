@@ -11,7 +11,10 @@ import {
   type OfferingKey,
   yearsOfExperienceOptions,
 } from '@/components/Signup/schema'
-import { supervisorFieldRules } from '@/components/Signup/supervisorFieldRules'
+import {
+  optionalDocumentFieldRules,
+  supervisorFieldRules,
+} from '@/components/Signup/supervisorFieldRules'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormInputField } from '@/components/ui/form-input-field'
@@ -19,6 +22,7 @@ import { FormSelectField } from '@/components/ui/form-select-field'
 import { Switch } from '@/components/ui/switch'
 import { UploadFile } from '@/components/ui/upload-file'
 import type { SelectOption, SupervisorTypeData } from '@/lib/api/options'
+import { DOCUMENT_ACCEPT } from '@/lib/utils/document-upload'
 import {
   isMedicalDirectorType,
   resolveSupervisorTypeCode,
@@ -211,6 +215,7 @@ export function MedicalDirectorStepLicenseCredentials({
       <FormField
         control={control}
         name="licenseDoc"
+        rules={optionalDocumentFieldRules}
         render={({ field: { value, onChange, onBlur, ref } }) => (
           <FormItem>
             <FormLabel>License or Verification Document (Optional)</FormLabel>
@@ -226,7 +231,7 @@ export function MedicalDirectorStepLicenseCredentials({
                   void trigger('licenseDoc')
                 }}
                 onBlur={onBlur}
-                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/*"
+                accept={DOCUMENT_ACCEPT}
                 uploadTitle="Upload license or verification document"
                 uploadHint="PDF, JPG, or PNG (max 5 MB) · Click to browse"
                 removeFileAriaLabel="Remove license document"

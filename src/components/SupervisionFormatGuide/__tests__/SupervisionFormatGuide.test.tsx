@@ -27,14 +27,16 @@ describe('SupervisionFormatGuide', () => {
       />,
     )
 
-    fireEvent.click(screen.getByText('Details and sources'))
+    fireEvent.click(screen.getByText('Supervision Rules'))
 
     expect(container.querySelector('details')).toHaveAttribute('open')
     expect(screen.getByText('Group supervision must be in person')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /64B4-2.002/ })).toHaveAttribute(
+    const sourceLink = screen.getByRole('link', { name: /64B4-2.002/ })
+    expect(sourceLink).toHaveAttribute(
       'href',
       'https://www.flrules.org/gateway/ruleNo.asp?id=64B4-2.002',
     )
+    expect(sourceLink.parentElement).toHaveTextContent(/ · Website: .*64B4-2.002/)
   })
 
   it('lists every covered profession when the profession is unknown', () => {

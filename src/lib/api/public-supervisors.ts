@@ -17,6 +17,7 @@ import {
   publicProfilePath,
   SUPERVISORS_PATH,
 } from '@/lib/seo/routes'
+import { getDisplayCertifications } from '@/lib/utils/certifications'
 import { isMedicalDirectorType, isPreceptorType } from '@/lib/utils/supervisee-eligibility'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:5000/api'
@@ -210,7 +211,9 @@ function parseRow(row: Record<string, unknown>): PublicSupervisorSummary {
     availability: String(row.availability ?? ''),
     weeklyHoursAvailable: String(row.weeklyHoursAvailable ?? ''),
     stateOfLicensure: Array.isArray(row.stateOfLicensure) ? (row.stateOfLicensure as string[]) : [],
-    certification: Array.isArray(row.certification) ? (row.certification as string[]) : [],
+    certification: getDisplayCertifications(
+      Array.isArray(row.certification) ? (row.certification as string[]) : [],
+    ),
     patientPopulation: Array.isArray(row.patientPopulation)
       ? (row.patientPopulation as string[])
       : [],

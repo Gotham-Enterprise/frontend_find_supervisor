@@ -52,7 +52,7 @@ export type SupervisorSignupVariant = 'supervisor' | 'medical-director' | 'prece
 type SupervisorSignupFormProps = {
   /**
    * 'medical-director' presets the supervisor type and adds the offerings step-2 UI;
-   * 'preceptor' presets the Preceptor type (license-type path, optional certifications).
+   * 'preceptor' presets the Preceptor type (license-type path).
    */
   variant?: SupervisorSignupVariant
 }

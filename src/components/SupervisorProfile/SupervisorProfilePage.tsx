@@ -14,6 +14,7 @@ import {
 } from '@/lib/hooks'
 import { useSupervisor } from '@/lib/hooks/useSupervisor'
 import { cn } from '@/lib/utils'
+import { getDisplayCertifications } from '@/lib/utils/certifications'
 import { resolveOptionLabels } from '@/lib/utils/profile-formatters'
 import { MEDICAL_DIRECTOR_TYPE_NAME } from '@/lib/utils/supervisee-eligibility'
 
@@ -140,7 +141,10 @@ export function SupervisorProfilePage({
     profile.patientPopulation ?? [],
     patientPopulationOptions,
   )
-  const approachLabels = resolveOptionLabels(profile.certification ?? [], certificationOptions)
+  const approachLabels = resolveOptionLabels(
+    getDisplayCertifications(profile.certification),
+    certificationOptions,
+  )
 
   return (
     /* Bleed white to the full shell content area — overrides the shell's bg-background */

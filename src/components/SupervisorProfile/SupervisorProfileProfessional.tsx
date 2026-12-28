@@ -1,4 +1,5 @@
 import type { SelectOption } from '@/lib/api/options'
+import { getDisplayCertifications } from '@/lib/utils/certifications'
 import {
   getVisibleGenderIdentityLabel,
   getVisibleLanguageLabels,
@@ -64,7 +65,10 @@ export function SupervisorProfileProfessional({
   patientPopulationOptions,
   stateOptions,
 }: SupervisorProfileProfessionalProps) {
-  const certLabels = resolveOptionLabels(profile.certification ?? [], certificationOptions)
+  const certLabels = resolveOptionLabels(
+    getDisplayCertifications(profile.certification),
+    certificationOptions,
+  )
   const popLabels = resolveOptionLabels(profile.patientPopulation ?? [], patientPopulationOptions)
   // License rows carry their own states; user.stateOfLicensure stays the
   // superset for legacy records whose extra states have no license row yet.

@@ -3,6 +3,7 @@
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { checkboxBoxClasses } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 
 // ─── Public types ─────────────────────────────────────────────────────────────
@@ -347,15 +348,7 @@ export function TagInput({
                     )}
                   >
                     {/* Inline checkbox visual — avoids nesting <button> inside the <li> handler */}
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'inline-flex size-4 shrink-0 items-center justify-center rounded border transition-colors',
-                        checked
-                          ? 'border-primary bg-primary text-white'
-                          : 'border-[#d1d5db] bg-white',
-                      )}
-                    >
+                    <span aria-hidden className={checkboxBoxClasses(checked)}>
                       {checked && <Check className="size-3 stroke-[3]" />}
                     </span>
                     {opt.label}

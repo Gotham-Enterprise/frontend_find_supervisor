@@ -9,7 +9,12 @@ import { cn } from '@/lib/utils'
 type UploadFileProps = {
   id?: string
   value: unknown
-  onChange: (value: File | undefined) => void
+  /**
+   * `null` when cleared, never `undefined`: React Hook Form replaces `undefined`
+   * with the value the field had on mount, so a removed file would reappear
+   * after returning to a wizard step.
+   */
+  onChange: (value: File | null) => void
   onBlur?: () => void
   inputRef?: Ref<HTMLInputElement>
   accept?: string
@@ -128,8 +133,7 @@ export function UploadFile({
         disabled={disabled}
         onBlur={onBlur}
         onChange={(e) => {
-          const file = e.target.files?.[0]
-          onChange(file)
+          onChange(e.target.files?.[0] ?? null)
           e.currentTarget.value = ''
         }}
         className="sr-only"
@@ -188,7 +192,7 @@ export function UploadFile({
             disabled={disabled}
             className="text-muted-foreground hover:text-destructive"
             onClick={() => {
-              onChange(undefined)
+              onChange(null)
               clearInputElement()
             }}
             aria-label={removeFileAriaLabel}

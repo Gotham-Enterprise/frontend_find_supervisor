@@ -118,10 +118,10 @@ function RequiredDocuments() {
       detail: 'The state(s) in which you are licensed to practice.',
     },
     {
-      required: true,
+      required: false,
       label: 'Certifications (select all that apply)',
       detail:
-        'Choose your certifications from the list (e.g. EMDR, DBT, CBT) during signup or via Edit Profile. No file upload is needed — selecting the certification name is sufficient.',
+        'If you have any, choose your certifications from the list (e.g. EMDR, DBT, CBT) during signup or via Edit Profile. No file upload is needed — selecting the certification name is sufficient.',
     },
   ]
 

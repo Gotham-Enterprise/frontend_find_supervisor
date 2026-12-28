@@ -5,11 +5,15 @@ import { useFormContext, useWatch } from 'react-hook-form'
 
 import { LicenseEntriesField } from '@/components/forms/LicenseEntriesField'
 import type { MedicalDirectorFormValues, OfferingKey } from '@/components/Signup/schema'
-import { offeringFieldRules } from '@/components/Signup/supervisorFieldRules'
+import {
+  offeringFieldRules,
+  optionalDocumentFieldRules,
+} from '@/components/Signup/supervisorFieldRules'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormSelectField } from '@/components/ui/form-select-field'
 import { UploadFile } from '@/components/ui/upload-file'
 import type { SelectOption, SupervisorTypeData } from '@/lib/api/options'
+import { DOCUMENT_ACCEPT } from '@/lib/utils/document-upload'
 import { getSupervisorCredentialSelectOptions } from '@/lib/utils/supervisor-type'
 
 /** Select does not allow `SelectItem value=""`; map to empty specialty in the form. */
@@ -39,7 +43,7 @@ export function OfferingCredentialsFields({
   supervisorTypesLoading,
   isSubmitting,
 }: OfferingCredentialsFieldsProps) {
-  const { control, setValue, clearErrors } = useFormContext<MedicalDirectorFormValues>()
+  const { control, setValue, clearErrors, trigger } = useFormContext<MedicalDirectorFormValues>()
   const occupationValue = useWatch({ control, name: `offerings.${offeringKey}.occupation` }) ?? ''
   const existingDocFileName =
     useWatch({ control, name: `offerings.${offeringKey}.existingDocFileName` }) ?? ''
@@ -132,6 +136,7 @@ export function OfferingCredentialsFields({
       <FormField
         control={control}
         name={`offerings.${offeringKey}.verificationDoc`}
+        rules={optionalDocumentFieldRules}
         render={({ field: { value, onChange, onBlur, ref } }) => (
           <FormItem>
             <FormLabel>
@@ -141,9 +146,13 @@ export function OfferingCredentialsFields({
               <UploadFile
                 inputRef={ref}
                 value={value}
-                onChange={onChange}
+                onChange={(file) => {
+                  onChange(file)
+                  // The hidden file input is never "touched", so validate here (see licenseDoc).
+                  void trigger(`offerings.${offeringKey}.verificationDoc`)
+                }}
                 onBlur={onBlur}
-                accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/*"
+                accept={DOCUMENT_ACCEPT}
                 uploadTitle="Upload license or verification document"
                 uploadHint="PDF, JPG, or PNG (max 5 MB) · Click to browse"
                 removeFileAriaLabel="Remove offering document"
