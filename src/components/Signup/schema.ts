@@ -7,6 +7,7 @@ import {
 } from '@/lib/forms/identity-preferences'
 import { OTHER_CERTIFYING_BOARD_VALUE } from '@/lib/utils/board-certification'
 import { todayLocalISO } from '@/lib/utils/date'
+import { DOCUMENT_TYPE_ERROR_MESSAGE, hasAcceptedDocumentType } from '@/lib/utils/document-upload'
 import { normalizeNumberFieldInput } from '@/lib/utils/number-input'
 import { isServerAcceptedPhoneNumber } from '@/lib/utils/phone'
 import {
@@ -147,6 +148,7 @@ export const offeringCredentialsSchema = z.object({
   verificationDoc: z
     .any()
     .optional()
+    .refine(hasAcceptedDocumentType, DOCUMENT_TYPE_ERROR_MESSAGE)
     .refine(
       (val) => val == null || !(val instanceof File) || val.size <= MAX_LICENSE_DOC_SIZE_BYTES,
       `File is too large. Please upload a file under ${MAX_LICENSE_DOC_SIZE_LABEL}.`,
@@ -204,6 +206,7 @@ export const supervisorSchemaObject = accountSchemaBase.extend({
   licenseDoc: z
     .any()
     .refine((val) => val instanceof File, 'Please upload your license or verification doc')
+    .refine(hasAcceptedDocumentType, DOCUMENT_TYPE_ERROR_MESSAGE)
     .refine(
       (val) => !(val instanceof File) || val.size <= MAX_LICENSE_DOC_SIZE_BYTES,
       `File is too large. Please upload a file under ${MAX_LICENSE_DOC_SIZE_LABEL}.`,
@@ -284,12 +287,13 @@ export const supervisorSchema = withAccountRules(
  */
 export const medicalDirectorSchemaObject = supervisorSchemaObject.extend({
   // Medical Directors carry no profile-level license/verification document —
-  // each enabled physician offering brings its own. Validate size only when a
+  // each enabled physician offering brings its own. Validate type and size only when a
   // file was voluntarily provided.
   // z.any() (not .optional()) keeps the inferred shape identical to the base
   // supervisor schema; undefined still passes — no file is required.
   licenseDoc: z
     .any()
+    .refine(hasAcceptedDocumentType, DOCUMENT_TYPE_ERROR_MESSAGE)
     .refine(
       (val) => val == null || !(val instanceof File) || val.size <= MAX_LICENSE_DOC_SIZE_BYTES,
       `File is too large. Please upload a file under ${MAX_LICENSE_DOC_SIZE_LABEL}.`,

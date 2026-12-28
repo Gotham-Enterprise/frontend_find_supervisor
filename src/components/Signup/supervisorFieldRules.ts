@@ -5,6 +5,7 @@ import {
   licenseEntrySchema,
   type LicenseEntryValues,
   type MedicalDirectorFormValues,
+  offeringCredentialsSchema,
   type OfferingKey,
   type SupervisorFormValues,
   supervisorSchemaObject,
@@ -111,6 +112,17 @@ export function boardCertificationFieldRules<N extends keyof BoardCertificationE
       return true
     },
   }
+}
+
+/**
+ * Inline type/size check for documents that are optional (Medical Director) or
+ * whose required-ness is enforced on Next (offerings).
+ */
+export const optionalDocumentFieldRules = {
+  validate: (value: unknown): true | string => {
+    const result = offeringCredentialsSchema.shape.verificationDoc.safeParse(value)
+    return result.success ? true : (result.error.issues[0]?.message ?? 'Invalid')
+  },
 }
 
 export function offeringFieldRules(offeringKey: OfferingKey, name: 'occupation' | 'degreeType') {

@@ -40,6 +40,11 @@ import {
 import { useProposeAgreement, useUpdateAgreement } from '@/lib/hooks/useHires'
 import { useMonthlyQuote } from '@/lib/hooks/useMonthlyBilling'
 import { toEasternISODate } from '@/lib/utils/date'
+import {
+  DOCUMENT_ACCEPT,
+  DOCUMENT_TYPE_ERROR_MESSAGE,
+  hasAcceptedDocumentType,
+} from '@/lib/utils/document-upload'
 import { parseApiError } from '@/lib/utils/error-parser'
 import { isInAppMonthlyAgreement } from '@/lib/utils/monthly-billing'
 import { coerceStringList, formatDisplayName } from '@/lib/utils/profile-formatters'
@@ -136,7 +141,13 @@ function buildSendAgreementSchema(
     .superRefine((data, ctx) => {
       if (data.source === 'UPLOADED') {
         if (data.file instanceof File) {
-          if (data.file.size > MAX_AGREEMENT_DOC_SIZE_BYTES) {
+          if (!hasAcceptedDocumentType(data.file)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['file'],
+              message: DOCUMENT_TYPE_ERROR_MESSAGE,
+            })
+          } else if (data.file.size > MAX_AGREEMENT_DOC_SIZE_BYTES) {
             ctx.addIssue({
               code: 'custom',
               path: ['file'],
@@ -646,7 +657,7 @@ export function SendAgreementModal({ open, onOpenChange, hire }: SendAgreementMo
                               void form.trigger('file')
                             }}
                             onBlur={onBlur}
-                            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/*"
+                            accept={DOCUMENT_ACCEPT}
                             uploadTitle={
                               hasExistingUploadedFile
                                 ? 'Replace agreement document'

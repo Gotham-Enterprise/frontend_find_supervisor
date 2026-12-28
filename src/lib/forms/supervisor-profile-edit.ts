@@ -27,6 +27,7 @@ import {
   ABMS_CERTIFYING_BOARDS,
   OTHER_CERTIFYING_BOARD_VALUE,
 } from '@/lib/utils/board-certification'
+import { DOCUMENT_TYPE_ERROR_MESSAGE, hasAcceptedDocumentType } from '@/lib/utils/document-upload'
 import { normalizeNumberFieldInput } from '@/lib/utils/number-input'
 import { formatUSPhoneForDisplay, normalizeUSPhoneNumber } from '@/lib/utils/phone'
 import {
@@ -144,6 +145,7 @@ const editSupervisorProfileFieldsSchema = z.object({
   licenseDoc: z
     .any()
     .optional()
+    .refine(hasAcceptedDocumentType, DOCUMENT_TYPE_ERROR_MESSAGE)
     .refine(
       (val) => val == null || !(val instanceof File) || val.size <= MAX_LICENSE_DOC_SIZE_BYTES,
       `File is too large. Please upload a file under ${MAX_LICENSE_DOC_SIZE_LABEL}.`,

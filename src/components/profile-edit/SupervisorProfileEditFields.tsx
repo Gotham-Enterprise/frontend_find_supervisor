@@ -41,6 +41,7 @@ import {
   useSupervisorTypesData,
 } from '@/lib/hooks'
 import { resolveCertificationSelection } from '@/lib/utils/certifications'
+import { DOCUMENT_ACCEPT } from '@/lib/utils/document-upload'
 import {
   requiresWeeklyHoursAvailable,
   WEEKLY_HOURS_AVAILABLE_OPTIONS,
@@ -502,7 +503,7 @@ export function SupervisorProfileEditFields({
                   value={value}
                   onChange={onChange}
                   onBlur={onBlur}
-                  accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/*"
+                  accept={DOCUMENT_ACCEPT}
                   uploadTitle="Upload license or verification document"
                   uploadHint="PDF, JPG, or PNG (max 5 MB) · Click to browse"
                   removeFileAriaLabel="Remove license document"
