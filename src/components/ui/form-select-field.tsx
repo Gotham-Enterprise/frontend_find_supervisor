@@ -109,6 +109,21 @@ function defaultItemToStringLabel(
   return found?.label ?? String(val)
 }
 
+/**
+ * Option row content: the label, plus the optional `description` as muted
+ * helper text (e.g. what a license abbreviation stands for). The trigger keeps
+ * showing the label alone.
+ */
+function renderOptionLabel(option: SelectOption): ReactNode {
+  if (!option.description) return option.label
+  return (
+    <span className="flex items-baseline gap-2">
+      <span>{option.label}</span>
+      <span className="text-xs font-normal text-muted-foreground">{option.description}</span>
+    </span>
+  )
+}
+
 export function FormSelectField<
   TFieldValues extends FieldValues,
   TName extends FieldPath<TFieldValues>,
@@ -209,7 +224,7 @@ export function FormSelectField<
                           <ComboboxCollection>
                             {(item: SelectOption) => (
                               <ComboboxItem key={item.value} value={item}>
-                                {item.label}
+                                {renderOptionLabel(item)}
                               </ComboboxItem>
                             )}
                           </ComboboxCollection>
@@ -217,7 +232,7 @@ export function FormSelectField<
                       )
                     : (item: SelectOption) => (
                         <ComboboxItem key={item.value} value={item}>
-                          {item.label}
+                          {renderOptionLabel(item)}
                         </ComboboxItem>
                       )}
                 </ComboboxContent>
@@ -277,7 +292,7 @@ export function FormSelectField<
                   ? emptyState.children
                   : displayOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {renderOptionLabel(opt)}
                       </SelectItem>
                     ))}
               </SelectContent>

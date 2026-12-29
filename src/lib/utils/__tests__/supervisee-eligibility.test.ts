@@ -2,19 +2,27 @@ import { describe, expect, it } from 'vitest'
 
 import type { SupervisorTypeData } from '@/lib/api/options'
 import {
+  BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS,
+  BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION,
   filterPrecepteeOccupationOptions,
   filterSuperviseeOccupationOptions,
+  filterSupervisorOccupationsForSupervisee,
   getEligiblePreceptorOccupations,
   getEligibleSupervisorTypes,
   groupSuperviseeOccupationOptions,
   hasCompletedEligibilityFields,
   isAllowedSuperviseeOccupation,
+  isBehaviorAnalysisSuperviseeOccupation,
+  isMentalHealthSupervisorTypeValue,
+  isOccupationPairingAllowed,
   isPrecepteeOccupation,
   isPreceptorOccupationEligibleForPreceptee,
   isPreceptorType,
   isSupervisorTypeEligibleForSupervisee,
   PRECEPTEE_OCCUPATIONS,
   PRECEPTOR_OCCUPATIONS,
+  PSYCHOLOGIST_SUPERVISOR_OCCUPATION,
+  PSYCHOLOGY_SUPERVISEE_OCCUPATIONS,
   reconcileSelectedSupervisorType,
   SUPERVISEE_ALLOWED_OCCUPATIONS,
   supervisionTypeDisplayLabel,
@@ -371,5 +379,150 @@ describe('Preceptor / preceptee (student) eligibility', () => {
     const types = [...ALL_TYPES, preceptor] as never[]
     expect(isPreceptorType(preceptor)).toBe(true)
     expect(getEligibleSupervisorTypes(types, 'Pharmacy Student')).toEqual([])
+  })
+})
+
+describe('behavior analysis (BCBA ↔ BCaBA / RBT)', () => {
+  const MHC = 'Mental Health Counselors'
+  const LCSW = 'Licensed Clinical Social Worker Supervisors'
+  const RBT = 'Registered Behavior Technician'
+  const BCABA = 'Board Certified Assistant Behavior Analyst'
+  const AMFT = 'Associate Marriage and Family Therapist'
+
+  it('allowlists BCaBA and RBT as supervisee occupations eligible for Mental Health Counselors', () => {
+    expect(BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS).toEqual([BCABA, RBT])
+    for (const name of BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS) {
+      expect(isAllowedSuperviseeOccupation(name)).toBe(true)
+      expect(isBehaviorAnalysisSuperviseeOccupation(name)).toBe(true)
+      expect(isPrecepteeOccupation(name)).toBe(false)
+      expect(isSupervisorTypeEligibleForSupervisee(mentalHealthCounselors, name)).toBe(true)
+      expect(isSupervisorTypeEligibleForSupervisee(medicalDirector, name)).toBe(true)
+      expect(isSupervisorTypeEligibleForSupervisee(collaboratingPhysician, name)).toBe(false)
+      expect(isSupervisorTypeEligibleForSupervisee(supervisingPhysician, name)).toBe(false)
+    }
+    expect(isBehaviorAnalysisSuperviseeOccupation(AMFT)).toBe(false)
+  })
+
+  it('groups BCaBA and RBT under "Behavior Analysis"', () => {
+    const groups = groupSuperviseeOccupationOptions([
+      { label: RBT },
+      { label: AMFT },
+      { label: 'Nurse Practitioner' },
+      { label: BCABA },
+    ])
+    expect(groups.map((g) => g.label)).toEqual(['Medical', 'Mental Health', 'Behavior Analysis'])
+    expect(groups[2]?.options.map((o) => o.label)).toEqual([RBT, BCABA])
+  })
+
+  it('recognizes the Mental Health Counselors type by name and legacy code', () => {
+    expect(isMentalHealthSupervisorTypeValue(MHC)).toBe(true)
+    expect(isMentalHealthSupervisorTypeValue('MENTAL_HEALTH_COUNSELORS')).toBe(true)
+    expect(isMentalHealthSupervisorTypeValue('Medical Director')).toBe(false)
+    expect(isMentalHealthSupervisorTypeValue(null)).toBe(false)
+  })
+
+  it('pairs BCBA supervisors only with BCaBA / RBT, and leaves other types alone', () => {
+    const pair = (
+      supervisorType: string | null,
+      supervisorOccupation: string | null,
+      superviseeOccupation: string | undefined,
+    ) =>
+      isOccupationPairingAllowed({
+        supervisorType,
+        supervisorOccupation,
+        superviseeOccupation,
+      })
+    const BCBA = BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION
+
+    expect(pair(MHC, BCBA, RBT)).toBe(true)
+    expect(pair(MHC, BCBA, BCABA)).toBe(true)
+    expect(pair(MHC, BCBA, AMFT)).toBe(false)
+    expect(pair(MHC, BCBA, undefined)).toBe(false)
+    expect(pair(MHC, LCSW, RBT)).toBe(false)
+    expect(pair('MENTAL_HEALTH_COUNSELORS', LCSW, BCABA)).toBe(false)
+    expect(pair(MHC, LCSW, AMFT)).toBe(true)
+    expect(pair('Medical Director', 'Medical Director', RBT)).toBe(true)
+    expect(pair(null, null, AMFT)).toBe(true)
+  })
+
+  it('narrows the desired-supervisor occupation options by the pairing', () => {
+    const occupations = [
+      { name: LCSW },
+      { name: 'Psychologist Supervisors' },
+      { name: BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION },
+    ]
+    const names = (superviseeOccupation: string) =>
+      filterSupervisorOccupationsForSupervisee(
+        mentalHealthCounselors,
+        occupations,
+        superviseeOccupation,
+      ).map((o) => o.name)
+
+    expect(names(RBT)).toEqual([BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION])
+    expect(names(BCABA)).toEqual([BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION])
+    expect(names(AMFT)).toEqual([LCSW, 'Psychologist Supervisors'])
+    // Other types keep every occupation, whoever the supervisee is.
+    const mdOccupations = [{ name: 'Medical Director' }]
+    expect(filterSupervisorOccupationsForSupervisee(medicalDirector, mdOccupations, RBT)).toEqual(
+      mdOccupations,
+    )
+  })
+})
+
+describe('psychology supervisees (→ Psychologist only, one-way)', () => {
+  const MHC = 'Mental Health Counselors'
+  const LCSW = 'Licensed Clinical Social Worker Supervisors'
+  const AMFT = 'Associate Marriage and Family Therapist'
+
+  it('offers the four psychology occupations under "Mental Health"', () => {
+    expect(PSYCHOLOGY_SUPERVISEE_OCCUPATIONS).toEqual([
+      'Psychologist Intern',
+      'Psychologist Trainee',
+      'Provisionally Licensed Psychologist',
+      'Psychologist Associate',
+    ])
+    const options = PSYCHOLOGY_SUPERVISEE_OCCUPATIONS.map((label) => ({ label }))
+    expect(filterSuperviseeOccupationOptions(options)).toEqual(options)
+    expect(groupSuperviseeOccupationOptions(options)).toEqual([{ label: 'Mental Health', options }])
+    for (const name of PSYCHOLOGY_SUPERVISEE_OCCUPATIONS) {
+      expect(isSupervisorTypeEligibleForSupervisee(mentalHealthCounselors, name)).toBe(true)
+      expect(isSupervisorTypeEligibleForSupervisee(medicalDirector, name)).toBe(true)
+      expect(isSupervisorTypeEligibleForSupervisee(collaboratingPhysician, name)).toBe(false)
+    }
+  })
+
+  it('no longer offers the renamed "Licensed Psychological Associate"', () => {
+    expect(isAllowedSuperviseeOccupation('Licensed Psychological Associate')).toBe(false)
+  })
+
+  it('pairs them with a Psychologist only, while a Psychologist keeps everyone else', () => {
+    const pair = (
+      supervisorType: string | null,
+      supervisorOccupation: string | null,
+      superviseeOccupation: string,
+    ) => isOccupationPairingAllowed({ supervisorType, supervisorOccupation, superviseeOccupation })
+
+    for (const name of PSYCHOLOGY_SUPERVISEE_OCCUPATIONS) {
+      expect(pair(MHC, PSYCHOLOGIST_SUPERVISOR_OCCUPATION, name)).toBe(true)
+      expect(pair(MHC, LCSW, name)).toBe(false)
+      expect(pair('MENTAL_HEALTH_COUNSELORS', LCSW, name)).toBe(false)
+      expect(pair(MHC, null, name)).toBe(false)
+      expect(pair(MHC, BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION, name)).toBe(false)
+      expect(pair('Medical Director', 'Medical Director', name)).toBe(true)
+    }
+    expect(pair(MHC, PSYCHOLOGIST_SUPERVISOR_OCCUPATION, AMFT)).toBe(true)
+  })
+
+  it('narrows the desired-supervisor occupation options to Psychologist', () => {
+    const occupations = [
+      { name: LCSW },
+      { name: PSYCHOLOGIST_SUPERVISOR_OCCUPATION },
+      { name: BEHAVIOR_ANALYST_SUPERVISOR_OCCUPATION },
+    ]
+    for (const name of PSYCHOLOGY_SUPERVISEE_OCCUPATIONS) {
+      expect(
+        filterSupervisorOccupationsForSupervisee(mentalHealthCounselors, occupations, name),
+      ).toEqual([{ name: PSYCHOLOGIST_SUPERVISOR_OCCUPATION }])
+    }
   })
 })

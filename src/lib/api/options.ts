@@ -1,6 +1,11 @@
 import { apiClient } from './client'
 
-export type SelectOption = { label: string; value: string }
+export type SelectOption = {
+  label: string
+  value: string
+  /** Muted helper text shown after the label in the dropdown list (not in the trigger). */
+  description?: string
+}
 
 export type SupervisorSpecialtyData = {
   id: string

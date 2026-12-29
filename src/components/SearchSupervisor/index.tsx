@@ -232,6 +232,9 @@ export function SearchSupervisorPage({ mode = 'supervisors' }: SearchSupervisorP
             mode={mode}
             supervisionNeeds={superviseeProfile?.typeOfSupervisorNeeded}
             allowedOccupations={allowedPreceptorOccupations}
+            superviseeOccupationName={
+              superviseeProfile?.occupation?.name ?? superviseeProfile?.user.occupation?.name
+            }
           />
         </div>
 

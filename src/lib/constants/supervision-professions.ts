@@ -67,7 +67,14 @@ const OCCUPATION_PROFESSION_GROUPS: Record<ProfessionGroup, readonly string[]> =
     'Licensed Graduate Social Worker',
     'Licensed Social Worker Associate Independent Clinical',
   ],
-  PSYCHOLOGY: ['Licensed Psychological Associate', 'Psychologist Intern'],
+  PSYCHOLOGY: [
+    'Psychologist Intern',
+    'Psychologist Trainee',
+    'Provisionally Licensed Psychologist',
+    'Psychologist Associate',
+    // Legacy name kept so profiles saved before the 2026-12-15 rename still resolve.
+    'Licensed Psychological Associate',
+  ],
   NP: ['Nurse Practitioner'],
   PA: ['Physician Assistant'],
 }

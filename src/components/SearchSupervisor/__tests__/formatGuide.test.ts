@@ -10,6 +10,8 @@ import {
 } from '@/lib/constants/state-supervision-rules'
 import { US_STATES } from '@/lib/seo/routes'
 import {
+  BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS,
+  isBehaviorAnalysisSuperviseeOccupation,
   isPrecepteeOccupation,
   SUPERVISEE_ALLOWED_OCCUPATIONS,
 } from '@/lib/utils/supervisee-eligibility'
@@ -49,11 +51,22 @@ describe('getProfessionGroupForOccupation', () => {
 
   it('covers every licensed supervisee occupation on the allowlist', () => {
     // Students (preceptee occupations) have no state format guide — rotations
-    // are governed by the program, not by licensure supervision rules.
+    // are governed by the program, not by licensure supervision rules. Behavior
+    // analysis (BCaBA / RBT) has none either: BACB supervision rules are
+    // national, and the guide has no researched ABA data yet.
     const uncovered = SUPERVISEE_ALLOWED_OCCUPATIONS.filter(
-      (name) => !isPrecepteeOccupation(name) && !getProfessionGroupForOccupation(name),
+      (name) =>
+        !isPrecepteeOccupation(name) &&
+        !isBehaviorAnalysisSuperviseeOccupation(name) &&
+        !getProfessionGroupForOccupation(name),
     )
     expect(uncovered).toEqual([])
+  })
+
+  it('maps no behavior analysis occupation to a profession group (guide stays hidden)', () => {
+    for (const name of BEHAVIOR_ANALYSIS_SUPERVISEE_OCCUPATIONS) {
+      expect(getProfessionGroupForOccupation(name)).toBeNull()
+    }
   })
 
   it('maps no student (preceptee) occupation to a profession group', () => {
