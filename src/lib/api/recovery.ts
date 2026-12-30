@@ -1,4 +1,5 @@
 import { normalizeUSPhoneNumber } from '@/lib/utils/phone'
+import type { ApiResponse } from '@/types'
 
 import { apiClient } from './client'
 
@@ -51,4 +52,27 @@ export async function resetPassword(payload: ResetPasswordPayload): Promise<void
     password: newPassword,
     confirmPassword,
   })
+}
+
+export interface ResetLinkStatus {
+  /** The link can still set a new password. */
+  valid: boolean
+  /** The link is the latest one on file, so it can email a replacement once expired. */
+  canResend: boolean
+}
+
+/** Backend: `GET /api/supervision/reset-password/:resetToken`. */
+export async function getResetLinkStatus(token: string): Promise<ResetLinkStatus> {
+  const { data } = await apiClient.get<ApiResponse<ResetLinkStatus>>(
+    `/supervision/reset-password/${encodeURIComponent(token)}`,
+  )
+  return data.data
+}
+
+/**
+ * Emails a new reset link to the address on file in place of an expired one.
+ * Backend: `POST /api/supervision/reset-password/:resetToken/resend` (404 once the link was used or replaced).
+ */
+export async function resendResetLink(token: string): Promise<void> {
+  await apiClient.post(`/supervision/reset-password/${encodeURIComponent(token)}/resend`)
 }
